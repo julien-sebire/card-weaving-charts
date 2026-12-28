@@ -99,13 +99,22 @@ const chartTypes = {
         },
 
         settingsMenu: '<p><input type="button" value="Swap starting diagonals"'
-            + ' onclick="let chart = document.getElementById(\'chart\'); chart.changeSetting(\'start\', 1 - chart.settings.start);"></p>'
+            + ' onclick="let chart = document.getElementById(\'chart\'); chart.saveState(); chart.changeSetting(\'start\', 1 - chart.settings.start);"></p>'
             + '<p>Cycle offset'
             + ' <input type="button" value="-" title="Move the cycle separators up" onclick="chartTypes[\'diagonal\'].changeCycleOffset(-1);">'
             + ' <span id="cycle_offset"></span>'
             + ' <input type="button" value="+" title="Move the cycle separators down" onclick="chartTypes[\'diagonal\'].changeCycleOffset(1);"></p>'
             + '<p><input type="checkbox" id="repeat" onchange="chartTypes[\'diagonal\'].changeRepeat(this.checked);">'
             + ' <label for="repeat">Repeat</label></p>',
+
+        // settings that are part of the drawing: undo and redo restore them with the cells
+        contentSettings: ['start'],
+
+        // a move by one cell lands each cell on the other square of the checkerboard:
+        // swapping the starting diagonals keeps the direction and colour of the moved cells
+        moveContent: function (chart, dx, dy) {
+            chart.settings.start = 1 - chart.settings.start;
+        },
 
         refreshSettings: function (chart) {
             let settings = chart.settings;

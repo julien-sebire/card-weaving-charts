@@ -49,6 +49,13 @@
                     <input type="text" id="rows" value="0">
                 </p>
                 <p><input type="button" value="Resize" onclick="document.getElementById('chart').resize();"></p>
+                <h4>Move content</h4>
+                <p class="move_content">
+                    <button type="button" class="fa fa-arrow-left" title="Move left: the first card goes to the end" onclick="document.getElementById('chart').moveContent(-1, 0);"></button>
+                    <button type="button" class="fa fa-arrow-right" title="Move right: the last card goes to the start" onclick="document.getElementById('chart').moveContent(1, 0);"></button>
+                    <button type="button" class="fa fa-arrow-up" title="Move up: the first row goes to the end" onclick="document.getElementById('chart').moveContent(0, -1);"></button>
+                    <button type="button" class="fa fa-arrow-down" title="Move down: the last row goes to the start" onclick="document.getElementById('chart').moveContent(0, 1);"></button>
+                </p>
             </div>
         </li>
         <li id="notation_menu" class="fa-sliders">

@@ -89,6 +89,7 @@ header li h3 {
 
 header li h4 {
     border-top: 1px solid #666;
+    clear: both;
     margin: 5px 0 5px;
     padding-top: 5px;
 }

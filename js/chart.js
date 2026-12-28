@@ -174,12 +174,17 @@ function createChart(type, settings) {
 
 
     chart.currentState = function () {
+        let settings = {};
+        (chartTypes[this.type].contentSettings || []).forEach(function (name) {
+            settings[name] = chart.settings[name];
+        });
         return {
             cols: this.data.cols,
             rows: this.data.rows,
             cells: this.data.cells.map(function (col) {
                 return col.slice();
-            })
+            }),
+            settings: settings
         };
     }
 
@@ -187,6 +192,7 @@ function createChart(type, settings) {
         this.data.cols = state.cols;
         this.data.rows = state.rows;
         this.data.cells = state.cells;
+        Object.assign(this.settings, state.settings);
         document.getElementById('cols').value = state.cols;
         document.getElementById('rows').value = state.rows;
         this.display();
@@ -333,6 +339,34 @@ function createChart(type, settings) {
         }
         this.data.resize(cols, rows);
         this.display();
+    }
+
+    // moves the whole drawing by one cell, what goes out on one side comes back on the other
+    // dx: -1 left, 1 right; dy: -1 up, 1 down
+    chart.moveContent = function (dx, dy) {
+        if (!(this.data.cols >= 1 && this.data.rows >= 1)) {
+            return;
+        }
+        this.saveState();
+        let cells = this.data.cells;
+        if (dx > 0) {
+            cells.unshift(cells.pop());
+        }
+        if (dx < 0) {
+            cells.push(cells.shift());
+        }
+        cells.forEach(function (col) {
+            if (dy > 0) {
+                col.unshift(col.pop());
+            }
+            if (dy < 0) {
+                col.push(col.shift());
+            }
+        });
+        if (chartTypes[this.type].moveContent) {
+            chartTypes[this.type].moveContent(this, dx, dy);
+        }
+        this.redraw();
     }
 
     chart.addOrRemoveCol = function (x, delta) {

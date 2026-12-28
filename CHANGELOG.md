@@ -4,6 +4,7 @@
 - Ask confirmation before opening or creating a new chart.
 - Add status bar.
 - Make menus persistent.
+- Move content wrapping vertically and horizontaly.
 
 ### Fixed
 - Menus disappear when hovering outside or over a card or column +/x.
