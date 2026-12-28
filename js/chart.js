@@ -7,8 +7,13 @@ function newChart(filename) {
     createChart();
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+// cell size, borders included (same as a 10x40 td with default 1px padding and 1px borders)
+const CELL_WIDTH = 14;
+const CELL_HEIGHT = 44;
+
 function createChart() {
-    let chart = document.createElement('table');
+    let chart = document.createElementNS(SVG_NS, 'svg');
     chart.id = 'chart';
     chart.drawing = false;
     chart.data = {
@@ -105,6 +110,17 @@ function createChart() {
 
     chart.display = function () {
         this.innerHTML = this.createHtml(this.data.cols, this.data.rows);
+        let message = this.querySelector('.message');
+        if (message !== null) {
+            let box = message.getBoundingClientRect();
+            message.parentNode.setAttribute('width', box.width);
+            message.parentNode.setAttribute('height', box.height);
+            this.setAttribute('width', box.width);
+            this.setAttribute('height', box.height);
+        } else {
+            this.setAttribute('width', this.data.cols * CELL_WIDTH);
+            this.setAttribute('height', this.data.rows * CELL_HEIGHT);
+        }
         if (this.getCell(0, 0) !== null) {
             for (let c = 0; c < this.data.cols; c++) {
                 for (let r = 0; r < this.data.rows; r++) {
@@ -138,27 +154,34 @@ function createChart() {
 
     chart.createHtml = function (cols, rows) {
         if (isNaN(cols) || cols < 1) {
-            return '\t<tr><td style="white-space:nowrap;">Please set the number of cards to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</td></tr>\n';
+            return '<foreignObject width="10000" height="1000"><div class="message">Please set the number of cards to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</div></foreignObject>';
         }
         if (isNaN(rows) || rows < 1) {
-            return '\t<tr><td style="white-space:nowrap;">Please set the number of rows to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</td></tr>\n';
+            return '<foreignObject width="10000" height="1000"><div class="message">Please set the number of rows to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</div></foreignObject>';
         }
+        let w = CELL_WIDTH, h = CELL_HEIGHT;
+        // background, then one line per border side, each drawn inside the cell
+        let cellContent = '<rect width="' + w + '" height="' + h + '"/>'
+            + '<line class="top" x1="0" y1="0.5" x2="' + w + '" y2="0.5"/>'
+            + '<line class="right" x1="' + (w - 0.5) + '" y1="0" x2="' + (w - 0.5) + '" y2="' + h + '"/>'
+            + '<line class="bottom" x1="0" y1="' + (h - 0.5) + '" x2="' + w + '" y2="' + (h - 0.5) + '"/>'
+            + '<line class="left" x1="0.5" y1="0" x2="0.5" y2="' + h + '"/>';
 
         let s = '';
         for (let r = 0; r < rows; r++) {
-            s += '<tr>';
+            s += '<g class="row">';
             for (let c = 0; c < cols; c++) {
-                s += '<td id="cell[' + c + ',' + r + ']"';
+                s += '<g id="cell[' + c + ',' + r + ']" class="cell';
                 // middle mark
                 if (c === cols / 2 - 1) {
-                    s += ' class="middle_right"';
+                    s += ' middle_right';
                 }
                 if (c === cols / 2) {
-                    s += ' class="middle_left"';
+                    s += ' middle_left';
                 }
-                s += '></td>';
+                s += '" transform="translate(' + (c * w) + ',' + (r * h) + ')">' + cellContent + '</g>';
             }
-            s += '</tr>';
+            s += '</g>';
         }
 
         return s;
@@ -272,8 +295,8 @@ function createChartButton() {
         let chart = document.getElementById('chart');
         let x0 = chart.getBoundingClientRect().left - document.body.getBoundingClientRect().left;
         let y0 = chart.getBoundingClientRect().top - document.body.getBoundingClientRect().top;
-        let x = event.offsetX - x0;
-        let y = event.offsetY - y0;
+        let x = event.clientX - document.body.getBoundingClientRect().left - x0;
+        let y = event.clientY - document.body.getBoundingClientRect().top - y0;
         let margin = 20;
         let button = document.getElementById('chart_button');
         let cell00 = chart.getCell(0, 0);

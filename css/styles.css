@@ -122,87 +122,100 @@ header input[type="button"] {
 
 #chart {
     border: solid 1px #000;
-    border-spacing: 0;
+    display: block;
     margin: 20px auto;
+    shape-rendering: crispEdges;
 }
 
-#chart td {
+#chart .message {
+    background-color: #fff;
     border: solid 1px #eee;
-    height: 40px;
-    width: 10px;
+    display: inline-block;
+    line-height: 40px;
+    padding: 1px;
+    white-space: nowrap;
 }
 
-#chart td.border_top {
-    border-top-color: #000;
+#chart .cell line {
+    stroke: #eee;
+    stroke-width: 1px;
 }
 
-#chart td.border_left {
-    border-left-color: #000;
+#chart .cell.border_top line.top {
+    stroke: #000;
 }
 
-#chart td.border_right {
-    border-right-color: #000;
+#chart .cell.border_left line.left {
+    stroke: #000;
 }
 
-#chart td.border_bottom {
-    border-bottom-color: #000;
+#chart .cell.border_right line.right {
+    stroke: #000;
 }
 
-#chart td.middle_right {
-    border-right-color: #f88;
+#chart .cell.border_bottom line.bottom {
+    stroke: #000;
 }
 
-#chart td.border_right.middle_right {
-    border-right-color: #c00;
+#chart .cell.middle_right line.right {
+    stroke: #f88;
 }
 
-#chart td.middle_left {
-    border-left-color: #f88;
+#chart .cell.border_right.middle_right line.right {
+    stroke: #c00;
 }
 
-#chart td.border_left.middle_left {
-    border-left-color: #c00;
+#chart .cell.middle_left line.left {
+    stroke: #f88;
 }
 
-#chart tr:nth-child(even) {
-    background-color: #bbf;
+#chart .cell.border_left.middle_left line.left {
+    stroke: #c00;
 }
 
-#chart tr:nth-child(odd) {
-    background-color: #fff;
+/* cell rects inherit their fill from the cell, or from the row */
+#chart .row:nth-child(even) {
+    fill: #bbf;
 }
 
-#chart tr:nth-child(even) td.toggled {
-    background-color: #fff;
+#chart .row:nth-child(odd) {
+    fill: #fff;
 }
 
-#chart tr:nth-child(odd) td.toggled {
-    background-color: #ddf;
+#chart .row:nth-child(even) .cell.toggled {
+    fill: #fff;
 }
 
-#chart.drawing tr td {
-    background-color: #eee;
+#chart .row:nth-child(odd) .cell.toggled {
+    fill: #ddf;
 }
 
-#chart.drawing tr td.toggled {
-    background-color: #2196F3;
-    border:#2196F3;
+#chart.drawing .row .cell {
+    fill: #eee;
 }
 
-#chart.drawing tr td.middle_right {
-    border-right-color: #eee;
+#chart.drawing .row .cell.toggled {
+    fill: #2196F3;
 }
 
-#chart.drawing tr td.border_right.middle_right {
-    border-right-color: #000;
+#chart.drawing .row .cell.toggled line {
+    visibility: hidden;
 }
 
-#chart.drawing tr td.middle_left {
-    border-left-color: #eee;
+#chart.drawing .row .cell.middle_right line.right {
+    stroke: #eee;
 }
 
-#chart.drawing tr td.border_left.middle_left {
-    border-left-color: #000;
+#chart.drawing .row .cell.border_right.middle_right line.right {
+    stroke: #000;
+}
+
+#chart.drawing .row .cell.middle_left line.left {
+    stroke: #eee;
+}
+
+#chart.drawing .row .cell.border_left.middle_left line.left {
+    stroke: #000;
 }
 
 #chart_button {
