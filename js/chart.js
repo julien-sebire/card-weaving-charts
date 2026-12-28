@@ -56,11 +56,11 @@ function createChart() {
         },
 
         addCols: function (start, number) {
-            let col = [];
-            for (let r = 0; r < this.rows; r++) {
-                col[r] = 0;
-            }
             for (let c = 0; c < number; c++) {
+                let col = [];
+                for (let r = 0; r < this.rows; r++) {
+                    col[r] = 0;
+                }
                 this.cells.splice(start, 0, col)
             }
             this.cols++;
