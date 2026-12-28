@@ -1,3 +1,15 @@
+## [0.2.0] - 2026-12-28
+### Added
+- Add Diagonal notation. See documentation for explanations.
+- Add notation-specific settings menu.
+- Add visual repetition for continuous design.
+
+### Changed
+- Use SVG instead of HTML table.
+- Make instruction links open in a new tab.
+- Refactor to allow other chart types.
+- Update file format.
+
 ## [0.1.2] - 2022-06-11
 ### Added
 - Draw continuously. Holding the mouse button and moving over the chart toggles cells.

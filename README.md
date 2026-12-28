@@ -2,7 +2,11 @@
 
 A very simple application to draw card weaving charts.
 
-This first version only allows to draw a Double-Face chart with very limited features. 
+The latest version allows to draw a Double-Face or Diagonal chart. 
+
+## Try it without installation
+
+Just go to [this page](https://julien-sebire.github.io/card-weaving-charts/) and use it.
 
 ## How to install
 
