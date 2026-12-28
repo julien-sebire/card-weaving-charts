@@ -1,6 +1,11 @@
-1. Create a new chart using the Files menu: choose its type, then click New chart.
+1. Create a new chart using the Files menu: choose its type, then click New chart. If the current chart has drawn cells that are not saved, CWC asks before replacing it, here and when opening a chart.
 2. Select the size of the chart using the Sizes menu.
 3. Left-click a cell to toggle it on or off the pattern. Hold the button and move to toggle several cells.
+4. Press Ctrl-Z to undo the last click or drag on the chart, or the last change of cards or rows. Press Ctrl-Y (or Ctrl-Shift-Z) to redo what you undid. Undo and redo start over with each new chart.
+
+Menus open when the mouse goes over them. Once you click or type in a menu, it stays open until you click outside it.
+
+The status bar at the bottom shows the current chart's name, type and size.
 
 ## Notations
 

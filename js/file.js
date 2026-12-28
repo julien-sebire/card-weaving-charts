@@ -7,9 +7,13 @@ function saveChart() {
     a.href = window.URL.createObjectURL(bb);
     a.download = document.getElementById('filename').value + '.cwc';
     a.click();
+    document.getElementById('chart').markSaved();
 }
 
 function loadChart() {
+    if (!confirmDiscard()) {
+        return;
+    }
     let fileInput = document.createElement("input");
     fileInput.type = 'file';
     fileInput.onchange = function (event) {
@@ -59,4 +63,5 @@ function jsonToChart(contents, filename) {
     newChart(filename, type, values.settings);
     document.getElementById('chart').data.cells = values.cells;
     document.getElementById('chart').redraw();
+    document.getElementById('chart').markSaved();
 }

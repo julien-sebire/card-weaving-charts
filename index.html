@@ -25,13 +25,13 @@
                     <label for="chart_type">Type</label>
                     <select id="chart_type"></select>
                 </p>
-                <p><a href="#" onclick="newChart('', document.getElementById('chart_type').value);">New chart</a></p>
+                <p><a href="#" onclick="newChartFromMenu();">New chart</a></p>
                 <p><a href="#" onclick="loadChart();">Open chart...</a></p>
                 <h4>Current chart</h4>
                 <p>Type: <span id="current_type"></span></p>
                 <p>
                     <label for="filename">Name</label>
-                    <input type="text" id="filename" value="untitled-chart">
+                    <input type="text" id="filename" value="untitled-chart" oninput="document.getElementById('chart').displayStatus();">
                 </p>
                 <p><input type="button" value="Save" onclick="saveChart();"></p>
             </div>
@@ -79,6 +79,11 @@
         </li>
     </ul>
 </header>
+<footer id="status_bar">
+    <span id="status_name"></span>
+    <span id="status_type"></span>
+    <span id="status_size"></span>
+</footer>
 
 </body>
 <script type="text/javascript" src="js/types.js"></script>

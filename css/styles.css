@@ -5,7 +5,8 @@ body {
     margin: 0;
     min-height: 100%;
     position: relative;
-    padding: 0;
+    /* room for the status bar */
+    padding: 0 0 30px;
 }
 
 header {
@@ -15,6 +16,8 @@ header {
     margin: 0;
     padding: 5px;
     position: relative;
+    /* menus above the chart and its +/x buttons */
+    z-index: 1;
 }
 
 #cwc_menu img {
@@ -49,7 +52,8 @@ header li {
     vertical-align: top;
 }
 
-header li:hover {
+header li:hover,
+header li.open {
     background: #ccc;
     box-shadow: #333 0 -1px 2px;
     color: #666;
@@ -70,7 +74,8 @@ header li div {
     white-space: nowrap;
 }
 
-header li:hover div {
+header li:hover div,
+header li.open div {
     display: block;
 }
 
@@ -305,12 +310,30 @@ header input[type="button"] {
     visibility: hidden;
 }
 
+#status_bar {
+    background: #666;
+    bottom: 0;
+    color: #eee;
+    font-size: 13px;
+    left: 0;
+    padding: 5px 10px;
+    position: fixed;
+    right: 0;
+}
+
+#status_bar span + span::before {
+    color: #aaa;
+    content: "|";
+    margin: 0 10px;
+}
+
 #chart_button {
     background-color: #fff;
     border: 1px solid #ccc;
     font-size: 14px;
     height: 16px;
     cursor: pointer;
+    display: none;
     position: absolute;
     text-align: center;
     vertical-align: center;

@@ -7,7 +7,30 @@ function newChart(filename, type, settings) {
     createChart(type, settings);
 }
 
+// true when the current chart may be replaced: nothing drawn, no unsaved change, or the user accepts to lose them
+function confirmDiscard() {
+    let chart = document.getElementById('chart');
+    if (chart === null || !chart.hasDrawnCells() || !chart.isUnsaved()) {
+        return true;
+    }
+    return confirm('The current chart has unsaved changes, they will be lost. Continue anyway?');
+}
+
+// New chart, from the Files menu: asks before discarding unsaved changes, keeps the ratio when the type stays the same
+function newChartFromMenu() {
+    let chart = document.getElementById('chart');
+    let type = document.getElementById('chart_type').value;
+    if (!confirmDiscard()) {
+        return;
+    }
+    let settings = chart !== null && chart.type === type ? {ratio: chart.settings.ratio} : undefined;
+    newChart('', type, settings);
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// number of steps ctrl-z can undo
+const UNDO_LIMIT = 100;
 
 // settings: optional, as saved in chart files; missing ones take the chart type's defaults
 function createChart(type, settings) {
@@ -23,6 +46,10 @@ function createChart(type, settings) {
     document.getElementById('ratio').textContent = chart.settings.ratio;
     document.getElementById('notation_settings').innerHTML = chartTypes[type].settingsMenu || '<p>No settings</p>';
     chart.drawing = false;
+    // states before each change of the cells or of the size, the last one first to be undone
+    chart.history = [];
+    // states undone, the last one first to be redone; a new change empties it
+    chart.future = [];
     chart.data = {
         cells: [],
         cols: parseInt(document.getElementById('cols').value),
@@ -115,6 +142,7 @@ function createChart(type, settings) {
             this.setAttribute('width', this.data.cols * CELL_WIDTH);
             this.setAttribute('height', this.data.rows * this.cellHeight() * (this.settings.repeat === true ? 2 : 1));
         }
+        this.displayStatus();
         if (this.getCell(0, 0) !== null) {
             for (let c = 0; c < this.data.cols; c++) {
                 for (let r = 0; r < this.data.rows; r++) {
@@ -124,6 +152,8 @@ function createChart(type, settings) {
                             return;
                         }
                         cell.onmousedown = function () {
+                            // a whole drag is undone at once
+                            chart.saveState();
                             chart.toggleCell(c, r);
                             chart.drawing = true;
                         }
@@ -142,6 +172,75 @@ function createChart(type, settings) {
         }
     }
 
+
+    chart.currentState = function () {
+        return {
+            cols: this.data.cols,
+            rows: this.data.rows,
+            cells: this.data.cells.map(function (col) {
+                return col.slice();
+            })
+        };
+    }
+
+    chart.restoreState = function (state) {
+        this.data.cols = state.cols;
+        this.data.rows = state.rows;
+        this.data.cells = state.cells;
+        document.getElementById('cols').value = state.cols;
+        document.getElementById('rows').value = state.rows;
+        this.display();
+    }
+
+    chart.saveState = function () {
+        this.history.push(this.currentState());
+        if (this.history.length > UNDO_LIMIT) {
+            this.history.shift();
+        }
+        this.future = [];
+    }
+
+    chart.undo = function () {
+        let state = this.history.pop();
+        if (state === undefined) {
+            return;
+        }
+        this.future.push(this.currentState());
+        this.restoreState(state);
+    }
+
+    chart.redo = function () {
+        let state = this.future.pop();
+        if (state === undefined) {
+            return;
+        }
+        this.history.push(this.currentState());
+        this.restoreState(state);
+    }
+
+    // remembers the chart as it is in its file (or as it was created), to tell unsaved changes
+    chart.markSaved = function () {
+        this.savedJson = JSON.stringify(chartToJson());
+    }
+
+    chart.isUnsaved = function () {
+        return JSON.stringify(chartToJson()) !== this.savedJson;
+    }
+
+    chart.hasDrawnCells = function () {
+        return this.data.cells.some(function (col) {
+            return col.includes(1);
+        });
+    }
+
+    chart.displayStatus = function () {
+        document.getElementById('status_name').textContent = document.getElementById('filename').value || 'No name';
+        document.getElementById('status_type').textContent = chartTypes[this.type].name;
+        let cols = this.data.cols, rows = this.data.rows;
+        document.getElementById('status_size').textContent = cols >= 1 && rows >= 1
+            ? cols + (cols === 1 ? ' card' : ' cards') + ' \u00d7 ' + rows + (rows === 1 ? ' row' : ' rows')
+            : 'No size';
+    }
 
     chart.cellHeight = function () {
         return CELL_WIDTH * this.settings.ratio;
@@ -227,14 +326,17 @@ function createChart(type, settings) {
     }
 
     chart.resize = function () {
-        this.data.resize(
-            parseInt(document.getElementById('cols').value),
-            parseInt(document.getElementById('rows').value)
-        );
+        let cols = parseInt(document.getElementById('cols').value);
+        let rows = parseInt(document.getElementById('rows').value);
+        if (cols !== this.data.cols || rows !== this.data.rows) {
+            this.saveState();
+        }
+        this.data.resize(cols, rows);
         this.display();
     }
 
     chart.addOrRemoveCol = function (x, delta) {
+        this.saveState();
         if (delta > 0) {
             this.data.addCols(x, delta);
         } else {
@@ -245,6 +347,7 @@ function createChart(type, settings) {
     }
 
     chart.addOrRemoveRow = function (y, delta) {
+        this.saveState();
         if (delta > 0) {
             this.data.addRows(y, delta);
         } else {
@@ -285,6 +388,7 @@ function createChart(type, settings) {
     document.body.appendChild(chart);
     chart.data.init();
     chart.display();
+    chart.markSaved();
 }
 
 // add/remove cols/rows
@@ -300,12 +404,17 @@ function createChartButton() {
     chart_button.on_button = 0;
     chart_button.surrounding = function (event) {
         let chart = document.getElementById('chart');
+        let button = document.getElementById('chart_button');
+        // no buttons while a menu is shown: they would cover it
+        if (document.querySelector('header li:hover, header li.open') !== null) {
+            button.style.display = "none";
+            return;
+        }
         let x0 = chart.getBoundingClientRect().left - document.body.getBoundingClientRect().left;
         let y0 = chart.getBoundingClientRect().top - document.body.getBoundingClientRect().top;
         let x = event.clientX - document.body.getBoundingClientRect().left - x0;
         let y = event.clientY - document.body.getBoundingClientRect().top - y0;
         let margin = 20;
-        let button = document.getElementById('chart_button');
         let cell00 = chart.getCell(0, 0);
 
         let cellWidth = cell00.getBoundingClientRect().width / 2;
