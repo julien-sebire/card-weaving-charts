@@ -1,20 +1,20 @@
-function newChart(filename) {
+function newChart(filename, type) {
     document.getElementById('filename').value = filename;
     let chart = document.getElementById('chart');
     if (chart !== null) {
         chart.remove();
     }
-    createChart();
+    createChart(type);
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-// cell size, borders included (same as a 10x40 td with default 1px padding and 1px borders)
-const CELL_WIDTH = 14;
-const CELL_HEIGHT = 44;
 
-function createChart() {
+function createChart(type) {
     let chart = document.createElementNS(SVG_NS, 'svg');
     chart.id = 'chart';
+    chart.type = type;
+    chart.dataset.type = type;
+    document.getElementById('current_type').textContent = chartTypes[type].name;
     chart.drawing = false;
     chart.data = {
         cells: [],
@@ -118,8 +118,8 @@ function createChart() {
             this.setAttribute('width', box.width);
             this.setAttribute('height', box.height);
         } else {
-            this.setAttribute('width', this.data.cols * CELL_WIDTH);
-            this.setAttribute('height', this.data.rows * CELL_HEIGHT);
+            this.setAttribute('width', this.data.cols * chartTypes[this.type].cellWidth);
+            this.setAttribute('height', this.data.rows * chartTypes[this.type].cellHeight);
         }
         if (this.getCell(0, 0) !== null) {
             for (let c = 0; c < this.data.cols; c++) {
@@ -159,7 +159,7 @@ function createChart() {
         if (isNaN(rows) || rows < 1) {
             return '<foreignObject width="10000" height="1000"><div class="message">Please set the number of rows to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</div></foreignObject>';
         }
-        let w = CELL_WIDTH, h = CELL_HEIGHT;
+        let w = chartTypes[this.type].cellWidth, h = chartTypes[this.type].cellHeight;
         // background, then one line per border side, each drawn inside the cell
         let cellContent = '<rect width="' + w + '" height="' + h + '"/>'
             + '<line class="top" x1="0" y1="0.5" x2="' + w + '" y2="0.5"/>'

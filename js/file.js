@@ -24,10 +24,11 @@ function loadChart() {
 }
 
 function chartToJson() {
-    let data = document.getElementById('chart').data;
+    let chart = document.getElementById('chart');
+    let data = chart.data;
     return {
         "version": 0.1,
-        "notation": "double-face",
+        "notation": chart.type,
         "size": {
             "cols": data.cols,
             "rows": data.rows
@@ -42,14 +43,16 @@ function jsonToChart(contents, filename) {
         alert("The chart cannot be loaded with this version of CWC. Consider updating to version " + values.version + " or later.");
         return;
     }
-    if (values.notation !== 'double-face') {
-        alert("The chart you're trying to load contains notation for ''" + version.notation + "'' which is not supported by this version of CWC. Consider updating to latest version for full support.");
+    // files without a notation are Double-Face charts
+    let type = values.notation === undefined ? defaultChartType : values.notation;
+    if (!chartTypes.hasOwnProperty(type)) {
+        alert("The chart you're trying to load contains notation for ''" + type + "'' which is not supported by this version of CWC. Consider updating to latest version for full support.");
         return;
     }
 
     document.getElementById('cols').value = values.size.cols;
     document.getElementById('rows').value = values.size.rows;
-    newChart(filename);
+    newChart(filename, type);
     document.getElementById('chart').data.cells = values.cells;
     document.getElementById('chart').redraw();
 }

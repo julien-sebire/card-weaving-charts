@@ -24,6 +24,8 @@ git clone git@github.com:julien-sebire/card-weaving-charts.git
 
 See [full instructions](docs/instructions.md).
 
+Charts are saved as `.cwc` files: see the [file format](docs/file-format.md).
+
 ## What's new
 
 See [CHANGELOG.md](CHANGELOG.md).

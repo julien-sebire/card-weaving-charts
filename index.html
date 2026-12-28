@@ -21,9 +21,14 @@
         <li id="files_menu" class="fa-file-o">
             <div>
                 <h3>Files</h3>
-                <p><a href="#" onclick="newChart('');">New chart</a></p>
+                <p>
+                    <label for="chart_type">Type</label>
+                    <select id="chart_type"></select>
+                </p>
+                <p><a href="#" onclick="newChart('', document.getElementById('chart_type').value);">New chart</a></p>
                 <p><a href="#" onclick="loadChart();">Open chart...</a></p>
                 <h4>Current chart</h4>
+                <p>Type: <span id="current_type"></span></p>
                 <p>
                     <label for="filename">Name</label>
                     <input type="text" id="filename" value="untitled-chart">
@@ -63,6 +68,7 @@
 </header>
 
 </body>
+<script type="text/javascript" src="js/types.js"></script>
 <script type="text/javascript" src="js/chart.js"></script>
 <script type="text/javascript" src="js/file.js"></script>
 <script type="text/javascript" src="js/cwc.js"></script>
