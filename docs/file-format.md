@@ -21,6 +21,8 @@ These fields are the same for every chart type.
 |---------|--------|-------------|
 | `ratio` | number | Cell height divided by cell width, a multiple of 0.5 and at least 0.5. Default: depends on the chart type. |
 | `start` | number | Diagonal only. Direction of the top-left cell when it is `0`: `0` for `\`, `1` for `/`. Default: `0`. |
+| `cycleOffset` | number | Diagonal only. The cycle separators are moved down by this number of rows: `0` to `3`. Default: `0`. |
+| `repeat` | boolean | Diagonal only. `true`: the chart is shown a second time below itself. Default: `false`. |
 
 ## Chart types
 

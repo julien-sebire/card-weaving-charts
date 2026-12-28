@@ -16,6 +16,8 @@ const DIAGONAL_CYCLE_ROWS = 4;
 // cellContent(w, h): SVG drawn in each cell, over its background rect and its 4 border lines.
 // displayCell(chart, x, y): updates the classes of cell (x, y), and of its neighbours if needed, from the chart data.
 // settingsMenu: optional HTML of the settings shown in the Notation menu.
+// refreshSettings(chart): optional, called before each display: checks the settings against the chart, and shows them in the menu.
+// A chart whose settings.repeat is true is shown a second time below itself (see chart.createHtml).
 const chartTypes = {
     'double-face': {
         name: 'Double-Face',
@@ -89,11 +91,43 @@ const chartTypes = {
         defaultSettings: {
             ratio: 2,
             // 0: the top-left cell starts as \, 1: it starts as /
-            start: 0
+            start: 0,
+            // the cycle separators are moved down by this number of rows, 0 to 3
+            cycleOffset: 0,
+            // true: the chart is shown a second time below itself
+            repeat: false
         },
 
         settingsMenu: '<p><input type="button" value="Swap starting diagonals"'
-            + ' onclick="let chart = document.getElementById(\'chart\'); chart.changeSetting(\'start\', 1 - chart.settings.start);"></p>',
+            + ' onclick="let chart = document.getElementById(\'chart\'); chart.changeSetting(\'start\', 1 - chart.settings.start);"></p>'
+            + '<p>Cycle offset'
+            + ' <input type="button" value="-" title="Move the cycle separators up" onclick="chartTypes[\'diagonal\'].changeCycleOffset(-1);">'
+            + ' <span id="cycle_offset"></span>'
+            + ' <input type="button" value="+" title="Move the cycle separators down" onclick="chartTypes[\'diagonal\'].changeCycleOffset(1);"></p>'
+            + '<p><input type="checkbox" id="repeat" onchange="chartTypes[\'diagonal\'].changeRepeat(this.checked);">'
+            + ' <label for="repeat">Repeat</label></p>',
+
+        refreshSettings: function (chart) {
+            let settings = chart.settings;
+            if (![0, 1, 2, 3].includes(settings.cycleOffset)) {
+                settings.cycleOffset = 0;
+            }
+            settings.repeat = settings.repeat === true;
+            document.getElementById('cycle_offset').textContent = settings.cycleOffset;
+            document.getElementById('repeat').checked = settings.repeat;
+        },
+
+        changeCycleOffset: function (delta) {
+            let chart = document.getElementById('chart');
+            chart.changeSetting('cycleOffset', (chart.settings.cycleOffset + delta + DIAGONAL_CYCLE_ROWS) % DIAGONAL_CYCLE_ROWS);
+            this.refreshSettings(chart);
+        },
+
+        changeRepeat: function (repeat) {
+            let chart = document.getElementById('chart');
+            chart.settings.repeat = repeat;
+            chart.display();
+        },
 
         // both diagonals are drawn, the CSS shows the one matching the cell's direction
         cellContent: function (w, h) {
@@ -117,7 +151,7 @@ const chartTypes = {
             cell.classList.toggle('toggled', data.cells[x][y] === 1);
             cell.classList.toggle('backslash', backslash);
             cell.classList.toggle('slash', !backslash);
-            cell.classList.toggle('cycle_end', (y + 1) % DIAGONAL_CYCLE_ROWS === 0);
+            cell.classList.toggle('cycle_end', (y + 1 - chart.settings.cycleOffset) % DIAGONAL_CYCLE_ROWS === 0);
             if (x > 0) {
                 chart.getCell(x - 1, y).classList.toggle('border_right', this.isBackslash(chart, x - 1, y) !== backslash);
             }

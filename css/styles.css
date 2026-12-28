@@ -114,7 +114,8 @@ header input[type="button"] {
     width: 3em;
 }
 
-#view_menu input[type="button"] {
+#view_menu input[type="button"],
+#notation_menu input[type="button"] {
     float: none;
 }
 
@@ -291,6 +292,17 @@ header input[type="button"] {
 
 #chart[data-type="diagonal"]:not(.drawing) .cell.backslash {
     fill: #ddf;
+}
+
+/* repetition (any chart type with a repeat setting) */
+#chart line.repeat_start {
+    stroke: #666;
+    stroke-dasharray: 4 2;
+    stroke-width: 2px;
+}
+
+#chart.drawing line.repeat_start {
+    visibility: hidden;
 }
 
 #chart_button {

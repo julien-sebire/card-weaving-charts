@@ -100,6 +100,9 @@ function createChart(type, settings) {
     };
 
     chart.display = function () {
+        if (chartTypes[this.type].refreshSettings) {
+            chartTypes[this.type].refreshSettings(this);
+        }
         this.innerHTML = this.createHtml(this.data.cols, this.data.rows);
         let message = this.querySelector('.message');
         if (message !== null) {
@@ -110,24 +113,29 @@ function createChart(type, settings) {
             this.setAttribute('height', box.height);
         } else {
             this.setAttribute('width', this.data.cols * CELL_WIDTH);
-            this.setAttribute('height', this.data.rows * this.cellHeight());
+            this.setAttribute('height', this.data.rows * this.cellHeight() * (this.settings.repeat === true ? 2 : 1));
         }
         if (this.getCell(0, 0) !== null) {
             for (let c = 0; c < this.data.cols; c++) {
                 for (let r = 0; r < this.data.rows; r++) {
-                    let cell = this.getCell(c,r);
-                    cell.onmousedown = function () {
-                        chart.toggleCell(c, r);
-                        chart.drawing = true;
-                    }
-                    cell.onmouseenter = function () {
-                        if (chart.drawing) {
-                            chart.toggleCell(c, r);
+                    // a cell of the repeated copy draws on its cell of the chart
+                    [this.getCell(c, r), this.getCopyCell(c, r)].forEach(function (cell) {
+                        if (cell === null) {
+                            return;
                         }
-                    }
-                    cell.onmouseup = function () {
-                        chart.drawing = false;
-                    }
+                        cell.onmousedown = function () {
+                            chart.toggleCell(c, r);
+                            chart.drawing = true;
+                        }
+                        cell.onmouseenter = function () {
+                            if (chart.drawing) {
+                                chart.toggleCell(c, r);
+                            }
+                        }
+                        cell.onmouseup = function () {
+                            chart.drawing = false;
+                        }
+                    });
                 }
             }
             this.redraw();
@@ -179,21 +187,32 @@ function createChart(type, settings) {
             + '<line class="left" x1="0.5" y1="0" x2="0.5" y2="' + h + '"/>'
             + chartTypes[this.type].cellContent(w, h);
 
-        let s = '';
-        for (let r = 0; r < rows; r++) {
-            s += '<g class="row">';
-            for (let c = 0; c < cols; c++) {
-                s += '<g id="cell[' + c + ',' + r + ']" class="cell';
-                // middle mark
-                if (c === cols / 2 - 1) {
-                    s += ' middle_right';
+        // idPrefix: 'cell' for the chart, 'copy' for its repeated copy
+        let rowsHtml = function (idPrefix) {
+            let s = '';
+            for (let r = 0; r < rows; r++) {
+                s += '<g class="row">';
+                for (let c = 0; c < cols; c++) {
+                    s += '<g id="' + idPrefix + '[' + c + ',' + r + ']" class="cell';
+                    // middle mark
+                    if (c === cols / 2 - 1) {
+                        s += ' middle_right';
+                    }
+                    if (c === cols / 2) {
+                        s += ' middle_left';
+                    }
+                    s += '" transform="translate(' + (c * w) + ',' + (r * h) + ')">' + cellContent + '</g>';
                 }
-                if (c === cols / 2) {
-                    s += ' middle_left';
-                }
-                s += '" transform="translate(' + (c * w) + ',' + (r * h) + ')">' + cellContent + '</g>';
+                s += '</g>';
             }
-            s += '</g>';
+            return s;
+        };
+
+        let s = '<g id="design">' + rowsHtml('cell') + '</g>';
+        // repetition: the chart shown a second time below itself, and a line where the copy starts
+        if (this.settings.repeat === true) {
+            s += '<g class="repeat" transform="translate(0,' + (rows * h) + ')">' + rowsHtml('copy') + '</g>'
+                + '<line class="repeat_start" x1="0" y1="' + (rows * h) + '" x2="' + (cols * w) + '" y2="' + (rows * h) + '"/>';
         }
 
         return s;
@@ -242,6 +261,18 @@ function createChart(type, settings) {
 
     chart.displayCell = function (x, y) {
         chartTypes[this.type].displayCell(this, x, y);
+        // the repeated copy, if any, follows the cell and the neighbours the chart type may have changed
+        [[x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(function (p) {
+            let copy = chart.getCopyCell(p[0], p[1]);
+            if (copy !== null) {
+                copy.setAttribute('class', chart.getCell(p[0], p[1]).getAttribute('class'));
+            }
+        });
+    }
+
+    // cell of the repeated copy, null if there is none
+    chart.getCopyCell = function (x, y) {
+        return document.getElementById('copy[' + x + ',' + y + ']');
     }
 
     chart.getCell = function (x, y) {
@@ -279,6 +310,9 @@ function createChartButton() {
 
         let cellWidth = cell00.getBoundingClientRect().width / 2;
         let cellHeight = cell00.getBoundingClientRect().height / 2;
+        // height of the rows, without their repeated copy
+        let design = document.getElementById('design');
+        let designHeight = design === null ? chart.getBoundingClientRect().height : design.getBoundingClientRect().height;
 
         if (x > -cellWidth / 2
             && x < chart.getBoundingClientRect().width
@@ -307,7 +341,7 @@ function createChartButton() {
         } else if (x > -margin
             && x < 0
             && y > -cellHeight / 2
-            && y < chart.getBoundingClientRect().height
+            && y < designHeight
         ) {
             let row = Math.round(y / cellHeight);
             if (row % 2) {
