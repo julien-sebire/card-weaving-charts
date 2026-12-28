@@ -5,6 +5,7 @@
 - Add status bar.
 - Make menus persistent.
 - Move content wrapping vertically and horizontaly.
+- Keyboard shortcuts for moving the chart, Open, and Save.
 
 ### Fixed
 - Menus disappear when hovering outside or over a card or column +/x.

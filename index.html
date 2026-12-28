@@ -26,14 +26,14 @@
                     <select id="chart_type"></select>
                 </p>
                 <p><a href="#" onclick="newChartFromMenu();">New chart</a></p>
-                <p><a href="#" onclick="loadChart();">Open chart...</a></p>
+                <p><a href="#" title="Ctrl+O" onclick="loadChart();">Open chart...</a></p>
                 <h4>Current chart</h4>
                 <p>Type: <span id="current_type"></span></p>
                 <p>
                     <label for="filename">Name</label>
                     <input type="text" id="filename" value="untitled-chart" oninput="document.getElementById('chart').displayStatus();">
                 </p>
-                <p><input type="button" value="Save" onclick="saveChart();"></p>
+                <p><input type="button" value="Save" title="Ctrl+S" onclick="saveChart();"></p>
             </div>
         </li>
         <li id="sizes_menu" class="fa-crop">
@@ -51,10 +51,10 @@
                 <p><input type="button" value="Resize" onclick="document.getElementById('chart').resize();"></p>
                 <h4>Move content</h4>
                 <p class="move_content">
-                    <button type="button" class="fa fa-arrow-left" title="Move left: the first card goes to the end" onclick="document.getElementById('chart').moveContent(-1, 0);"></button>
-                    <button type="button" class="fa fa-arrow-right" title="Move right: the last card goes to the start" onclick="document.getElementById('chart').moveContent(1, 0);"></button>
-                    <button type="button" class="fa fa-arrow-up" title="Move up: the first row goes to the end" onclick="document.getElementById('chart').moveContent(0, -1);"></button>
-                    <button type="button" class="fa fa-arrow-down" title="Move down: the last row goes to the start" onclick="document.getElementById('chart').moveContent(0, 1);"></button>
+                    <button type="button" class="fa fa-arrow-left" title="Move left: the first card goes to the end (Shift+Left)" onclick="document.getElementById('chart').moveContent(-1, 0);"></button>
+                    <button type="button" class="fa fa-arrow-right" title="Move right: the last card goes to the start (Shift+Right)" onclick="document.getElementById('chart').moveContent(1, 0);"></button>
+                    <button type="button" class="fa fa-arrow-up" title="Move up: the first row goes to the end (Shift+Up)" onclick="document.getElementById('chart').moveContent(0, -1);"></button>
+                    <button type="button" class="fa fa-arrow-down" title="Move down: the last row goes to the start (Shift+Down)" onclick="document.getElementById('chart').moveContent(0, 1);"></button>
                 </p>
             </div>
         </li>

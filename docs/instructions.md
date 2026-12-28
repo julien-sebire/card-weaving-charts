@@ -1,5 +1,5 @@
-1. Create a new chart using the Files menu: choose its type, then click New chart. To open a chart, use Open chart in the Files menu, or drop its .cwc file anywhere in the window. Before replacing a chart that has unsaved drawn cells, CWC asks for confirmation.
-2. Select the size of the chart using the Sizes menu. Its arrows move the whole drawing by one card or row; what goes out on one side comes back on the other.
+1. Create a new chart using the Files menu: choose its type, then click New chart. To open a chart, use Open chart in the Files menu or Ctrl-O, or drop its .cwc file anywhere in the window. Save it with Save in the Files menu or Ctrl-S. Before replacing a chart that has unsaved drawn cells, CWC asks for confirmation.
+2. Select the size of the chart using the Sizes menu. Its arrows, or Shift with the arrow keys, move the whole drawing by one card or row; what goes out on one side comes back on the other.
 3. Left-click a cell to toggle it on or off the pattern. Hold the button and move to toggle several cells.
 4. Press Ctrl-Z to undo the last click or drag on the chart, or the last change of cards or rows. Press Ctrl-Y (or Ctrl-Shift-Z) to redo what you undid. Undo and redo start over with each new chart.
 

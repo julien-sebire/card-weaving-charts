@@ -53,32 +53,54 @@ function initMenus() {
 	}, true);
 }
 
-// ctrl-z: undo; ctrl-y or ctrl-shift-z: redo
+// moves of the content for shift + arrow keys: [dx, dy]
+const MOVE_KEYS = {
+	ArrowLeft: [-1, 0],
+	ArrowRight: [1, 0],
+	ArrowUp: [0, -1],
+	ArrowDown: [0, 1]
+};
+
+// ctrl-s: save; ctrl-o: open; ctrl-z: undo; ctrl-y or ctrl-shift-z: redo; shift + arrows: move the content
 function initKeys() {
 	document.addEventListener('keydown', function (event) {
-		if (!(event.ctrlKey || event.metaKey)) {
-			return;
-		}
-		let key = event.key.toLowerCase();
-		let undo = key === 'z' && !event.shiftKey;
-		let redo = key === 'y' || key === 'z' && event.shiftKey;
-		if (!undo && !redo) {
-			return;
-		}
-		// text fields keep their own undo and redo
-		let target = event.target;
-		if (target.tagName === 'INPUT' && target.type === 'text' || target.tagName === 'TEXTAREA') {
-			return;
-		}
-		event.preventDefault();
 		let chart = document.getElementById('chart');
+		let target = event.target;
 		if (chart === null) {
 			return;
 		}
-		if (undo) {
-			chart.undo();
-		} else {
-			chart.redo();
+		if (event.ctrlKey || event.metaKey) {
+			let key = event.key.toLowerCase();
+			// in place of the browser's own save and open, also from text fields
+			if ((key === 's' || key === 'o') && !event.shiftKey && !event.altKey) {
+				event.preventDefault();
+				if (key === 's') {
+					saveChart();
+				} else {
+					loadChart();
+				}
+				return;
+			}
+			let undo = key === 'z' && !event.shiftKey;
+			let redo = key === 'y' || key === 'z' && event.shiftKey;
+			// text fields keep their own undo and redo
+			if (!undo && !redo || target.tagName === 'INPUT' && target.type === 'text' || target.tagName === 'TEXTAREA') {
+				return;
+			}
+			event.preventDefault();
+			if (undo) {
+				chart.undo();
+			} else {
+				chart.redo();
+			}
+		} else if (event.shiftKey && !event.altKey && MOVE_KEYS.hasOwnProperty(event.key)) {
+			// fields and lists keep their own use of the arrows (text selection, choice)
+			if (target.tagName === 'INPUT' && !['button', 'checkbox'].includes(target.type)
+				|| target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+				return;
+			}
+			event.preventDefault();
+			chart.moveContent(MOVE_KEYS[event.key][0], MOVE_KEYS[event.key][1]);
 		}
 	});
 }
