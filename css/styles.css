@@ -114,6 +114,10 @@ header input[type="button"] {
     width: 3em;
 }
 
+#view_menu input[type="button"] {
+    float: none;
+}
+
 .menu_name {
     border: 1px solid #f66;
     display: inline-block;
@@ -136,85 +140,82 @@ header input[type="button"] {
     white-space: nowrap;
 }
 
+/* all chart types */
+
+#chart .row {
+    fill: #fff;
+}
+
 #chart .cell line {
     stroke: #eee;
     stroke-width: 1px;
 }
 
-#chart .cell.border_top line.top {
-    stroke: #000;
-}
-
-#chart .cell.border_left line.left {
-    stroke: #000;
-}
-
-#chart .cell.border_right line.right {
-    stroke: #000;
-}
-
-#chart .cell.border_bottom line.bottom {
-    stroke: #000;
-}
-
-#chart .cell.middle_right line.right {
+/* centre line, in Weaving view */
+#chart:not(.drawing) .cell.middle_right line.right {
     stroke: #f88;
 }
 
-#chart .cell.border_right.middle_right line.right {
+#chart:not(.drawing) .cell.middle_left line.left {
+    stroke: #f88;
+}
+
+/* Double-Face */
+
+#chart[data-type="double-face"] .cell.border_top line.top {
+    stroke: #000;
+}
+
+#chart[data-type="double-face"] .cell.border_left line.left {
+    stroke: #000;
+}
+
+#chart[data-type="double-face"] .cell.border_right line.right {
+    stroke: #000;
+}
+
+#chart[data-type="double-face"] .cell.border_bottom line.bottom {
+    stroke: #000;
+}
+
+#chart[data-type="double-face"] .cell.border_right.middle_right line.right {
     stroke: #c00;
 }
 
-#chart .cell.middle_left line.left {
-    stroke: #f88;
-}
-
-#chart .cell.border_left.middle_left line.left {
+#chart[data-type="double-face"] .cell.border_left.middle_left line.left {
     stroke: #c00;
 }
 
 /* cell rects inherit their fill from the cell, or from the row */
-#chart .row:nth-child(even) {
+#chart[data-type="double-face"] .row:nth-child(even) {
     fill: #bbf;
 }
 
-#chart .row:nth-child(odd) {
+#chart[data-type="double-face"] .row:nth-child(even) .cell.toggled {
     fill: #fff;
 }
 
-#chart .row:nth-child(even) .cell.toggled {
-    fill: #fff;
-}
-
-#chart .row:nth-child(odd) .cell.toggled {
+#chart[data-type="double-face"] .row:nth-child(odd) .cell.toggled {
     fill: #ddf;
 }
 
-#chart.drawing .row .cell {
+#chart[data-type="double-face"].drawing .row .cell {
     fill: #eee;
 }
 
-#chart.drawing .row .cell.toggled {
+#chart[data-type="double-face"].drawing .row .cell.toggled {
     fill: #2196F3;
 }
 
-#chart.drawing .row .cell.toggled line {
+#chart[data-type="double-face"].drawing .row .cell.toggled line {
     visibility: hidden;
 }
 
-#chart.drawing .row .cell.middle_right line.right {
-    stroke: #eee;
-}
-
-#chart.drawing .row .cell.border_right.middle_right line.right {
+#chart[data-type="double-face"].drawing .row .cell.border_right.middle_right line.right {
     stroke: #000;
 }
 
-#chart.drawing .row .cell.middle_left line.left {
-    stroke: #eee;
-}
-
-#chart.drawing .row .cell.border_left.middle_left line.left {
+#chart[data-type="double-face"].drawing .row .cell.border_left.middle_left line.left {
     stroke: #000;
 }
 

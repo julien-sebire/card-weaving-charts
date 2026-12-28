@@ -62,6 +62,13 @@
                     <input type="radio" id="view_drawing" name="view" onchange="document.getElementById('chart').changeView('drawing');">
                     <label for="view_drawing">Drawing</label>
                 </p>
+                <h4>Cells</h4>
+                <p>
+                    Ratio
+                    <input type="button" value="-" title="Shorter cells" onclick="document.getElementById('chart').changeRatio(-1);">
+                    <span id="ratio"></span>
+                    <input type="button" value="+" title="Taller cells" onclick="document.getElementById('chart').changeRatio(1);">
+                </p>
             </div>
         </li>
     </ul>

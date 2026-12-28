@@ -1,20 +1,26 @@
-function newChart(filename, type) {
+function newChart(filename, type, settings) {
     document.getElementById('filename').value = filename;
     let chart = document.getElementById('chart');
     if (chart !== null) {
         chart.remove();
     }
-    createChart(type);
+    createChart(type, settings);
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-function createChart(type) {
+// settings: optional, as saved in chart files; missing ones take the chart type's defaults
+function createChart(type, settings) {
     let chart = document.createElementNS(SVG_NS, 'svg');
     chart.id = 'chart';
     chart.type = type;
     chart.dataset.type = type;
     document.getElementById('current_type').textContent = chartTypes[type].name;
+    chart.settings = Object.assign({}, chartTypes[type].defaultSettings, settings);
+    if (!(chart.settings.ratio >= RATIO_STEP)) {
+        chart.settings.ratio = chartTypes[type].defaultSettings.ratio;
+    }
+    document.getElementById('ratio').textContent = chart.settings.ratio;
     chart.drawing = false;
     chart.data = {
         cells: [],
@@ -87,22 +93,6 @@ function createChart(type) {
             this.rows--;
         },
 
-        checkNeighborX: function (x, y, dx) {
-            let neighbor = x + dx;
-            if (neighbor === -1 || neighbor === this.cols) {
-                return this.cells[x][y] === 1;
-            }
-            return this.cells[x][y] !== this.cells[neighbor][y];
-        },
-
-        checkNeighborY: function (x, y, dy) {
-            let neighbor = y + dy;
-            if (neighbor === -1 || neighbor === this.rows) {
-                return this.cells[x][y] === 1;
-            }
-            return this.cells[x][y] !== this.cells[x][neighbor];
-        },
-
         toggleCell: function (x, y) {
             this.cells[x][y] = 1 - this.cells[x][y];
         }
@@ -118,8 +108,8 @@ function createChart(type) {
             this.setAttribute('width', box.width);
             this.setAttribute('height', box.height);
         } else {
-            this.setAttribute('width', this.data.cols * chartTypes[this.type].cellWidth);
-            this.setAttribute('height', this.data.rows * chartTypes[this.type].cellHeight);
+            this.setAttribute('width', this.data.cols * CELL_WIDTH);
+            this.setAttribute('height', this.data.rows * this.cellHeight());
         }
         if (this.getCell(0, 0) !== null) {
             for (let c = 0; c < this.data.cols; c++) {
@@ -144,6 +134,21 @@ function createChart(type) {
     }
 
 
+    chart.cellHeight = function () {
+        return CELL_WIDTH * this.settings.ratio;
+    }
+
+    // delta: number of ratio steps to add (negative to remove)
+    chart.changeRatio = function (delta) {
+        let ratio = this.settings.ratio + delta * RATIO_STEP;
+        if (ratio < RATIO_STEP) {
+            return;
+        }
+        this.settings.ratio = ratio;
+        document.getElementById('ratio').textContent = ratio;
+        this.display();
+    }
+
     chart.changeView = function (view) {
         if (view === 'drawing') {
             this.classList.add('drawing');
@@ -159,13 +164,14 @@ function createChart(type) {
         if (isNaN(rows) || rows < 1) {
             return '<foreignObject width="10000" height="1000"><div class="message">Please set the number of rows to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</div></foreignObject>';
         }
-        let w = chartTypes[this.type].cellWidth, h = chartTypes[this.type].cellHeight;
-        // background, then one line per border side, each drawn inside the cell
+        let w = CELL_WIDTH, h = this.cellHeight();
+        // background, then one line per border side, each drawn inside the cell, then what the chart type adds
         let cellContent = '<rect width="' + w + '" height="' + h + '"/>'
             + '<line class="top" x1="0" y1="0.5" x2="' + w + '" y2="0.5"/>'
             + '<line class="right" x1="' + (w - 0.5) + '" y1="0" x2="' + (w - 0.5) + '" y2="' + h + '"/>'
             + '<line class="bottom" x1="0" y1="' + (h - 0.5) + '" x2="' + w + '" y2="' + (h - 0.5) + '"/>'
-            + '<line class="left" x1="0.5" y1="0" x2="0.5" y2="' + h + '"/>';
+            + '<line class="left" x1="0.5" y1="0" x2="0.5" y2="' + h + '"/>'
+            + chartTypes[this.type].cellContent(w, h);
 
         let s = '';
         for (let r = 0; r < rows; r++) {
@@ -190,9 +196,7 @@ function createChart(type) {
     chart.redraw = function () {
         for (let r = 0; r < this.data.rows; r++) {
             for (let c = 0; c < this.data.cols; c++) {
-                if (this.data.cells[c][r] === 1) {
-                    this.displayCell(c, r);
-                }
+                this.displayCell(c, r);
             }
         }
     }
@@ -231,41 +235,7 @@ function createChart(type) {
     }
 
     chart.displayCell = function (x, y) {
-        // background
-        if (this.data.cells[x][y]) {
-            this.getCell(x, y).classList.add("toggled");
-        } else {
-            this.getCell(x, y).classList.remove("toggled");
-        }
-        // borders
-        if (this.data.checkNeighborX(x, y, -1)) {
-            this.getCell(x, y).classList.add("border_left");
-            this.getCell(x - 1, y).classList.add("border_right");
-        } else {
-            this.getCell(x, y).classList.remove("border_left");
-            this.getCell(x - 1, y).classList.remove("border_right");
-        }
-        if (this.data.checkNeighborX(x, y, 1)) {
-            this.getCell(x, y).classList.add("border_right");
-            this.getCell(x + 1, y).classList.add("border_left");
-        } else {
-            this.getCell(x, y).classList.remove("border_right");
-            this.getCell(x + 1, y).classList.remove("border_left");
-        }
-        if (this.data.checkNeighborY(x, y, -1)) {
-            this.getCell(x, y).classList.add("border_top");
-            this.getCell(x, y - 1).classList.add("border_bottom");
-        } else {
-            this.getCell(x, y).classList.remove("border_top");
-            this.getCell(x, y - 1).classList.remove("border_bottom");
-        }
-        if (this.data.checkNeighborY(x, y, 1)) {
-            this.getCell(x, y).classList.add("border_bottom");
-            this.getCell(x, y + 1).classList.add("border_top");
-        } else {
-            this.getCell(x, y).classList.remove("border_bottom");
-            this.getCell(x, y + 1).classList.remove("border_top");
-        }
+        chartTypes[this.type].displayCell(this, x, y);
     }
 
     chart.getCell = function (x, y) {

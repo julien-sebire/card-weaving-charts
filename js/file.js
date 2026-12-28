@@ -1,3 +1,6 @@
+// version of the chart file format; it has its own numbering, separate from the CWC version
+const FORMAT_VERSION = 0.1;
+
 function saveChart() {
     let a = document.createElement('a');
     let bb = new Blob([JSON.stringify(chartToJson())],{type:'application/x-json'});
@@ -27,8 +30,9 @@ function chartToJson() {
     let chart = document.getElementById('chart');
     let data = chart.data;
     return {
-        "version": 0.1,
+        "version": FORMAT_VERSION,
         "notation": chart.type,
+        "settings": chart.settings,
         "size": {
             "cols": data.cols,
             "rows": data.rows
@@ -39,8 +43,8 @@ function chartToJson() {
 
 function jsonToChart(contents, filename) {
     let values = JSON.parse(contents);
-    if (values.version > parseFloat(version)) {
-        alert("The chart cannot be loaded with this version of CWC. Consider updating to version " + values.version + " or later.");
+    if (values.version > FORMAT_VERSION) {
+        alert("The chart cannot be loaded with this version of CWC: it uses file format " + values.version + ", and this version of CWC reads up to file format " + FORMAT_VERSION + ". Consider updating to latest version.");
         return;
     }
     // files without a notation are Double-Face charts
@@ -52,7 +56,7 @@ function jsonToChart(contents, filename) {
 
     document.getElementById('cols').value = values.size.cols;
     document.getElementById('rows').value = values.size.rows;
-    newChart(filename, type);
+    newChart(filename, type, values.settings);
     document.getElementById('chart').data.cells = values.cells;
     document.getElementById('chart').redraw();
 }
