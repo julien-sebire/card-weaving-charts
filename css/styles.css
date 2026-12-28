@@ -219,6 +219,80 @@ header input[type="button"] {
     stroke: #000;
 }
 
+/* Diagonal */
+
+#chart[data-type="diagonal"] {
+    --diagonal-stroke-width: 2px;
+    --diagonal-toggled-stroke-width: 3px;
+}
+
+/* one separator between two cells: the right and bottom lines, except on the chart frame */
+#chart[data-type="diagonal"] .cell line {
+    stroke: none;
+}
+
+#chart[data-type="diagonal"] .cell line.right,
+#chart[data-type="diagonal"] .cell line.bottom {
+    stroke: #eee;
+}
+
+#chart[data-type="diagonal"] .row .cell:last-child line.right,
+#chart[data-type="diagonal"] .row:last-child .cell line.bottom {
+    stroke: none;
+}
+
+/* darker between neighbours in the same state (so of different directions) */
+#chart[data-type="diagonal"] .cell.border_right line.right {
+    stroke: #ccc;
+}
+
+#chart[data-type="diagonal"] .cell.border_bottom line.bottom {
+    stroke: #ccc;
+}
+
+#chart[data-type="diagonal"] .cell.cycle_end line.bottom {
+    stroke: #999;
+}
+
+/* the centre line wins over the borders */
+#chart[data-type="diagonal"]:not(.drawing) .cell.middle_right line.right {
+    stroke: #f88;
+}
+
+#chart[data-type="diagonal"]:not(.drawing) .cell.middle_left line.left {
+    stroke: #f88;
+}
+
+#chart[data-type="diagonal"].drawing .cell line.top,
+#chart[data-type="diagonal"].drawing .cell line.right,
+#chart[data-type="diagonal"].drawing .cell line.bottom,
+#chart[data-type="diagonal"].drawing .cell line.left {
+    visibility: hidden;
+}
+
+#chart[data-type="diagonal"] .cell line.backslash,
+#chart[data-type="diagonal"] .cell line.slash {
+    shape-rendering: auto;
+    stroke: #bbb;
+    stroke-linecap: round;
+    stroke-width: var(--diagonal-stroke-width);
+}
+
+#chart[data-type="diagonal"] .cell.toggled line.backslash,
+#chart[data-type="diagonal"] .cell.toggled line.slash {
+    stroke: #1a3fa8;
+    stroke-width: var(--diagonal-toggled-stroke-width);
+}
+
+#chart[data-type="diagonal"] .cell.slash line.backslash,
+#chart[data-type="diagonal"] .cell.backslash line.slash {
+    display: none;
+}
+
+#chart[data-type="diagonal"]:not(.drawing) .cell.backslash {
+    fill: #ddf;
+}
+
 #chart_button {
     background-color: #fff;
     border: 1px solid #ccc;

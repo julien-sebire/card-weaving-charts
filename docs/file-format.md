@@ -20,12 +20,14 @@ These fields are the same for every chart type.
 | Setting | Type   | Description |
 |---------|--------|-------------|
 | `ratio` | number | Cell height divided by cell width, a multiple of 0.5 and at least 0.5. Default: depends on the chart type. |
+| `start` | number | Diagonal only. Direction of the top-left cell when it is `0`: `0` for `\`, `1` for `/`. Default: `0`. |
 
 ## Chart types
 
 | `notation`    | Name        | Default `ratio` |
 |---------------|-------------|-----------------|
 | `double-face` | Double-Face | 3               |
+| `diagonal`    | Diagonal    | 2               |
 
 ### Double-Face
 
@@ -33,6 +35,15 @@ Each cell value is a number:
 
 - `0`: the cell is off (background).
 - `1`: the cell is on (part of the pattern).
+
+### Diagonal
+
+Each cell is a diagonal stroke, either `\` or `/`. Each cell value is a number:
+
+- `0`: the cell has its starting direction (grey stroke).
+- `1`: the cell has the other direction (blue stroke, part of the pattern).
+
+Starting directions alternate like a checkerboard: the cell at column `col` and row `row` starts as `\` when `col + row + start` is even, and as `/` otherwise. Rows go in cycles of 4.
 
 ## Example
 

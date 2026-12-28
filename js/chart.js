@@ -21,6 +21,7 @@ function createChart(type, settings) {
         chart.settings.ratio = chartTypes[type].defaultSettings.ratio;
     }
     document.getElementById('ratio').textContent = chart.settings.ratio;
+    document.getElementById('notation_settings').innerHTML = chartTypes[type].settingsMenu || '<p>No settings</p>';
     chart.drawing = false;
     chart.data = {
         cells: [],
@@ -147,6 +148,11 @@ function createChart(type, settings) {
         this.settings.ratio = ratio;
         document.getElementById('ratio').textContent = ratio;
         this.display();
+    }
+
+    chart.changeSetting = function (name, value) {
+        this.settings[name] = value;
+        this.redraw();
     }
 
     chart.changeView = function (view) {

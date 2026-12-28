@@ -3,12 +3,19 @@ const CELL_WIDTH = 14;
 // step of the +/- buttons changing the cell ratio (cell height / cell width), also its minimum
 const RATIO_STEP = 0.5;
 
+// Diagonal: gap of the diagonal strokes from the cell corners, in pixels
+// (their thickness is in css/styles.css: --diagonal-stroke-width, --diagonal-toggled-stroke-width)
+const DIAGONAL_PADDING = 3;
+// Diagonal: number of rows in a cycle; a separator is shown after each cycle
+const DIAGONAL_CYCLE_ROWS = 4;
+
 // Chart types, by the id saved as "notation" in chart files (see docs/file-format.md).
 // name: shown to the user.
 // defaultSettings: settings of a new chart, and of a loaded chart for the settings its file doesn't have.
 //     ratio: cell height / cell width.
 // cellContent(w, h): SVG drawn in each cell, over its background rect and its 4 border lines.
 // displayCell(chart, x, y): updates the classes of cell (x, y), and of its neighbours if needed, from the chart data.
+// settingsMenu: optional HTML of the settings shown in the Notation menu.
 const chartTypes = {
     'double-face': {
         name: 'Double-Face',
@@ -74,6 +81,55 @@ const chartTypes = {
                 return data.cells[x][y] === 1;
             }
             return data.cells[x][y] !== data.cells[x][neighbor];
+        }
+    },
+
+    'diagonal': {
+        name: 'Diagonal',
+        defaultSettings: {
+            ratio: 2,
+            // 0: the top-left cell starts as \, 1: it starts as /
+            start: 0
+        },
+
+        settingsMenu: '<p><input type="button" value="Swap starting diagonals"'
+            + ' onclick="let chart = document.getElementById(\'chart\'); chart.changeSetting(\'start\', 1 - chart.settings.start);"></p>',
+
+        // both diagonals are drawn, the CSS shows the one matching the cell's direction
+        cellContent: function (w, h) {
+            let p = DIAGONAL_PADDING;
+            return '<line class="backslash" x1="' + p + '" y1="' + p + '" x2="' + (w - p) + '" y2="' + (h - p) + '"/>'
+                + '<line class="slash" x1="' + p + '" y1="' + (h - p) + '" x2="' + (w - p) + '" y2="' + p + '"/>';
+        },
+
+        // starting directions alternate like a checkerboard; a toggled cell has the other direction
+        isBackslash: function (chart, x, y) {
+            let startsAsBackslash = (x + y + chart.settings.start) % 2 === 0;
+            return startsAsBackslash !== (chart.data.cells[x][y] === 1);
+        },
+
+        // a darker border is shown between two neighbours of different directions (so in the same state),
+        // as the right border of the left cell or the bottom border of the top cell
+        displayCell: function (chart, x, y) {
+            let data = chart.data;
+            let cell = chart.getCell(x, y);
+            let backslash = this.isBackslash(chart, x, y);
+            cell.classList.toggle('toggled', data.cells[x][y] === 1);
+            cell.classList.toggle('backslash', backslash);
+            cell.classList.toggle('slash', !backslash);
+            cell.classList.toggle('cycle_end', (y + 1) % DIAGONAL_CYCLE_ROWS === 0);
+            if (x > 0) {
+                chart.getCell(x - 1, y).classList.toggle('border_right', this.isBackslash(chart, x - 1, y) !== backslash);
+            }
+            if (x < data.cols - 1) {
+                cell.classList.toggle('border_right', this.isBackslash(chart, x + 1, y) !== backslash);
+            }
+            if (y > 0) {
+                chart.getCell(x, y - 1).classList.toggle('border_bottom', this.isBackslash(chart, x, y - 1) !== backslash);
+            }
+            if (y < data.rows - 1) {
+                cell.classList.toggle('border_bottom', this.isBackslash(chart, x, y + 1) !== backslash);
+            }
         }
     }
 };
