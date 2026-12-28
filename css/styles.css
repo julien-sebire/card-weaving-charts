@@ -310,6 +310,16 @@ header input[type="button"] {
     visibility: hidden;
 }
 
+/* a file dragged over the window */
+body.file_drag::after {
+    border: 3px dashed #2196F3;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: fixed;
+    z-index: 2;
+}
+
 #status_bar {
     background: #666;
     bottom: 0;

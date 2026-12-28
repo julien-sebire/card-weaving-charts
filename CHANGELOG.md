@@ -1,3 +1,13 @@
+## [] - Unreleased
+### Added
+- Add Undo/Redo.
+- Ask confirmation before opening or creating a new chart.
+- Add status bar.
+- Make menus persistent.
+
+### Fixed
+- Menus disappear when hovering outside or over a card or column +/x.
+
 ## [0.2.0] - 2026-12-28
 ### Added
 - Add Diagonal notation. See documentation for explanations.

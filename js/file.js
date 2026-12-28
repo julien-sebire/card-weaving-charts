@@ -21,13 +21,64 @@ function loadChart() {
         if (!file) {
             return;
         }
-        let reader = new FileReader();
-        reader.onload = function(event) {
-            jsonToChart(event.target.result, file.name.replace('.cwc', ''));
-        }
-        reader.readAsText(file);
+        readChartFile(file);
     };
     fileInput.click();
+}
+
+function readChartFile(file) {
+    let reader = new FileReader();
+    reader.onload = function(event) {
+        jsonToChart(event.target.result, file.name.replace('.cwc', ''));
+    }
+    reader.readAsText(file);
+}
+
+// open a chart by dropping its .cwc file anywhere in the window
+function initFileDrop() {
+    let isFileDrag = function (event) {
+        return event.dataTransfer !== null && Array.from(event.dataTransfer.types).includes('Files');
+    };
+    // dragenter and dragleave also fire for each element crossed: count them to know when the drag leaves the window
+    let depth = 0;
+    document.addEventListener('dragenter', function (event) {
+        if (isFileDrag(event)) {
+            depth++;
+            document.body.classList.add('file_drag');
+        }
+    });
+    document.addEventListener('dragleave', function (event) {
+        if (isFileDrag(event) && --depth <= 0) {
+            depth = 0;
+            document.body.classList.remove('file_drag');
+        }
+    });
+    document.addEventListener('dragover', function (event) {
+        if (isFileDrag(event)) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+        }
+    });
+    document.addEventListener('drop', function (event) {
+        if (!isFileDrag(event)) {
+            return;
+        }
+        // the browser would otherwise open the file in place of CWC
+        event.preventDefault();
+        depth = 0;
+        document.body.classList.remove('file_drag');
+        let file = event.dataTransfer.files[0];
+        if (!file) {
+            return;
+        }
+        if (!file.name.toLowerCase().endsWith('.cwc')) {
+            alert("Only chart files (.cwc) can be opened in CWC.");
+            return;
+        }
+        if (confirmDiscard()) {
+            readChartFile(file);
+        }
+    });
 }
 
 function chartToJson() {
