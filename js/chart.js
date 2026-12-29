@@ -29,6 +29,29 @@ function newChartFromMenu() {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// cells of a straight line from (x0, y0) to (x1, y1), each one touching the previous one by a side or a corner
+function bresenham(x0, y0, x1, y1) {
+    let cells = [];
+    let dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+    let sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+        cells.push([x0, y0]);
+        if (x0 === x1 && y0 === y1) {
+            return cells;
+        }
+        let e2 = 2 * err;
+        if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}
+
 // number of steps ctrl-z can undo
 const UNDO_LIMIT = 100;
 
@@ -45,7 +68,11 @@ function createChart(type, settings) {
     }
     document.getElementById('ratio').textContent = chart.settings.ratio;
     document.getElementById('notation_settings').innerHTML = chartTypes[type].settingsMenu || '<p>No settings</p>';
-    chart.drawing = false;
+    // the drag in progress with the mouse, null when there is none (see startDrawing)
+    chart.drawing = null;
+    chart.oncontextmenu = function (event) {
+        event.preventDefault();
+    };
     // states before each change of the cells or of the size, the last one first to be undone
     chart.history = [];
     // states undone, the last one first to be redone; a new change empties it
@@ -146,24 +173,17 @@ function createChart(type, settings) {
         if (this.getCell(0, 0) !== null) {
             for (let c = 0; c < this.data.cols; c++) {
                 for (let r = 0; r < this.data.rows; r++) {
-                    // a cell of the repeated copy draws on its cell of the chart
-                    [this.getCell(c, r), this.getCopyCell(c, r)].forEach(function (cell) {
+                    // the rows of the repeated copy count after those of the chart, and draw on the chart's cells
+                    [[this.getCell(c, r), r], [this.getCopyCell(c, r), r + this.data.rows]].forEach(function (cellRow) {
+                        let cell = cellRow[0], y = cellRow[1];
                         if (cell === null) {
                             return;
                         }
-                        cell.onmousedown = function () {
-                            // a whole drag is undone at once
-                            chart.saveState();
-                            chart.toggleCell(c, r);
-                            chart.drawing = true;
+                        cell.onmousedown = function (event) {
+                            chart.startDrawing(c, y, event);
                         }
                         cell.onmouseenter = function () {
-                            if (chart.drawing) {
-                                chart.toggleCell(c, r);
-                            }
-                        }
-                        cell.onmouseup = function () {
-                            chart.drawing = false;
+                            chart.drawTo(c, y);
                         }
                     });
                 }
@@ -199,7 +219,12 @@ function createChart(type, settings) {
     }
 
     chart.saveState = function () {
-        this.history.push(this.currentState());
+        this.commitState(this.currentState());
+    }
+
+    // state: as before the change being made
+    chart.commitState = function (state) {
+        this.history.push(state);
         if (this.history.length > UNDO_LIMIT) {
             this.history.shift();
         }
@@ -207,6 +232,8 @@ function createChart(type, settings) {
     }
 
     chart.undo = function () {
+        // a drag in progress is first finished, so it is what gets undone
+        this.endDrawing();
         let state = this.history.pop();
         if (state === undefined) {
             return;
@@ -216,6 +243,7 @@ function createChart(type, settings) {
     }
 
     chart.redo = function () {
+        this.endDrawing();
         let state = this.future.pop();
         if (state === undefined) {
             return;
@@ -339,6 +367,122 @@ function createChart(type, settings) {
         }
         this.data.resize(cols, rows);
         this.display();
+    }
+
+    // Drawing with the mouse, from a mousedown on a cell to the mouseup anywhere.
+    // Left button: cells on; right button: cells off.
+    // Modes, by the key held at the mousedown:
+    //   none: paint the cells the mouse goes over
+    //   alt: toggle each cell the mouse goes over
+    //   ctrl: rectangle from the first cell to the current one
+    //   shift: line from the first cell to the current one
+    // Rectangles and lines are shown on the chart as they are dragged, and kept at the mouseup.
+    // Rows of the repeated copy count after those of the chart (y from rows to 2 * rows - 1).
+    chart.startDrawing = function (x, y, event) {
+        if (event.button !== 0 && event.button !== 2) {
+            return;
+        }
+        // no text selection, nor the browser's own use of the modifier keys
+        event.preventDefault();
+        this.endDrawing();
+        this.drawing = {
+            mode: event.altKey ? 'toggle' : event.ctrlKey || event.metaKey ? 'rectangle' : event.shiftKey ? 'line' : 'paint',
+            button: event.button,
+            value: event.button === 0 ? 1 : 0,
+            start: [x, y],
+            last: [x, y],
+            // the whole drag is undone at once, back to this state
+            before: this.currentState(),
+            // cells of the rectangle or line shown, put back to their value before when it changes
+            shown: []
+        };
+        if (this.drawing.mode === 'toggle') {
+            this.toggleCell(x, y % this.data.rows);
+        } else {
+            this.drawTo(x, y);
+        }
+    }
+
+    chart.drawTo = function (x, y) {
+        let d = this.drawing;
+        if (d === null) {
+            return;
+        }
+        let rows = this.data.rows;
+        let chart = this;
+        switch (d.mode) {
+            case 'toggle':
+                this.toggleCell(x, y % rows);
+                break;
+            case 'paint':
+                // from the last cell, so a fast move leaves no gap
+                bresenham(d.last[0], d.last[1], x, y).forEach(function (p) {
+                    chart.setCellValue(p[0], p[1], d.value);
+                });
+                break;
+            default:
+                d.shown.forEach(function (p) {
+                    chart.setCellValue(p[0], p[1], d.before.cells[p[0]][p[1] % rows]);
+                });
+                d.shown = d.mode === 'rectangle'
+                    ? this.rectangleCells(d.start[0], d.start[1], x, y)
+                    : this.lineCells(d.start[0], d.start[1], x, y, d.value);
+                d.shown.forEach(function (p) {
+                    chart.setCellValue(p[0], p[1], d.value);
+                });
+        }
+        d.last = [x, y];
+    }
+
+    chart.endDrawing = function () {
+        let d = this.drawing;
+        if (d === null) {
+            return;
+        }
+        this.drawing = null;
+        if (JSON.stringify(this.data.cells) !== JSON.stringify(d.before.cells)) {
+            this.commitState(d.before);
+        }
+        // a right button released off the chart would open the browser's menu
+        this.rightButtonReleased = d.button === 2;
+    }
+
+    // escape: the drag in progress is dropped, the cells get back as they were before it
+    chart.cancelDrawing = function () {
+        let d = this.drawing;
+        if (d === null) {
+            return;
+        }
+        this.drawing = null;
+        this.data.cells = d.before.cells;
+        this.redraw();
+    }
+
+    // y may be a row of the repeated copy
+    chart.setCellValue = function (x, y, value) {
+        y = y % this.data.rows;
+        if (this.data.cells[x][y] !== value) {
+            this.data.cells[x][y] = value;
+            this.displayCell(x, y);
+        }
+    }
+
+    chart.rectangleCells = function (x0, y0, x1, y1) {
+        let cells = [];
+        for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
+            for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
+                cells.push([x, y]);
+            }
+        }
+        return cells;
+    }
+
+    // value: the one the line's cells get; a chart type may use it to choose the cells
+    chart.lineCells = function (x0, y0, x1, y1, value) {
+        if (chartTypes[this.type].lineCells) {
+            return chartTypes[this.type].lineCells(this, x0, y0, x1, y1, value);
+        }
+        return bresenham(x0, y0, x1, y1);
     }
 
     // moves the whole drawing by one cell, what goes out on one side comes back on the other

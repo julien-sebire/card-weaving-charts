@@ -8,6 +8,7 @@ version = '0.2.0';
 	initMenus();
 	initKeys();
 	initFileDrop();
+	initMouse();
 })();
 
 function displayVersion() {
@@ -69,6 +70,10 @@ function initKeys() {
 		if (chart === null) {
 			return;
 		}
+		if (event.key === 'Escape') {
+			chart.cancelDrawing();
+			return;
+		}
 		if (event.ctrlKey || event.metaKey) {
 			let key = event.key.toLowerCase();
 			// in place of the browser's own save and open, also from text fields
@@ -93,7 +98,7 @@ function initKeys() {
 			} else {
 				chart.redo();
 			}
-		} else if (event.shiftKey && !event.altKey && MOVE_KEYS.hasOwnProperty(event.key)) {
+		} else if (event.shiftKey && !event.altKey && MOVE_KEYS.hasOwnProperty(event.key) && chart.drawing === null) {
 			// fields and lists keep their own use of the arrows (text selection, choice)
 			if (target.tagName === 'INPUT' && !['button', 'checkbox'].includes(target.type)
 				|| target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
@@ -103,4 +108,27 @@ function initKeys() {
 			chart.moveContent(MOVE_KEYS[event.key][0], MOVE_KEYS[event.key][1]);
 		}
 	});
+}
+
+// a drag on the chart ends wherever the button is released
+function initMouse() {
+	document.addEventListener('mouseup', function () {
+		let chart = document.getElementById('chart');
+		if (chart !== null) {
+			chart.endDrawing();
+		}
+	});
+	document.addEventListener('contextmenu', function (event) {
+		let chart = document.getElementById('chart');
+		if (chart !== null && chart.rightButtonReleased) {
+			chart.rightButtonReleased = false;
+			event.preventDefault();
+		}
+	});
+	document.addEventListener('mousedown', function () {
+		let chart = document.getElementById('chart');
+		if (chart !== null) {
+			chart.rightButtonReleased = false;
+		}
+	}, true);
 }

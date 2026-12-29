@@ -17,6 +17,10 @@ const DIAGONAL_CYCLE_ROWS = 4;
 // displayCell(chart, x, y): updates the classes of cell (x, y), and of its neighbours if needed, from the chart data.
 // settingsMenu: optional HTML of the settings shown in the Notation menu.
 // refreshSettings(chart): optional, called before each display: checks the settings against the chart, and shows them in the menu.
+// lineCells(chart, x0, y0, x1, y1, value): optional, cells of a line drawn from (x0, y0) to (x1, y1) whose cells get value;
+//     y may be a row of the repeated copy (rows to 2 * rows - 1). Without it, a straight line of cells is drawn.
+// contentSettings: optional, settings that undo and redo restore with the cells.
+// moveContent(chart, dx, dy): optional, called after the content is moved by one cell.
 // A chart whose settings.repeat is true is shown a second time below itself (see chart.createHtml).
 const chartTypes = {
     'double-face': {
@@ -149,6 +153,53 @@ const chartTypes = {
         isBackslash: function (chart, x, y) {
             let startsAsBackslash = (x + y + chart.settings.start) % 2 === 0;
             return startsAsBackslash !== (chart.data.cells[x][y] === 1);
+        },
+
+        // A line of strokes joined end to end. A stroke joins its left, right, top or bottom neighbour's
+        // when their directions differ, and its diagonal neighbour's when both go that diagonal's way.
+        // Each step goes to the neighbour, towards the end, whose stroke joins the current one once both have
+        // the line's value, and of those the closest to the line as dragged; it breaks only when no step can join.
+        lineCells: function (chart, x0, y0, x1, y1, value) {
+            let rows = chart.data.rows;
+            let backslash = function (x, y) {
+                return ((x + y % rows + chart.settings.start) % 2 === 0) !== (value === 1);
+            };
+            let joins = function (x, y, nx, ny) {
+                if (x === nx || y === ny) {
+                    return backslash(x, y) !== backslash(nx, ny);
+                }
+                let way = (nx - x) === (ny - y);
+                return backslash(x, y) === way && backslash(nx, ny) === way;
+            };
+            let length = Math.hypot(x1 - x0, y1 - y0);
+            let cells = [[x0, y0]];
+            let x = x0, y = y0;
+            while (x !== x1 || y !== y1) {
+                let sx = Math.sign(x1 - x), sy = Math.sign(y1 - y);
+                let steps = [];
+                if (sx !== 0 && sy !== 0) {
+                    steps.push([x + sx, y + sy]);
+                }
+                if (sx !== 0) {
+                    steps.push([x + sx, y]);
+                }
+                if (sy !== 0) {
+                    steps.push([x, y + sy]);
+                }
+                let best = null, bestScore = 0;
+                steps.forEach(function (step) {
+                    let distance = Math.abs((x1 - x0) * (step[1] - y0) - (y1 - y0) * (step[0] - x0)) / length;
+                    let score = (joins(x, y, step[0], step[1]) ? 0 : 1000) + distance;
+                    if (best === null || score < bestScore) {
+                        best = step;
+                        bestScore = score;
+                    }
+                });
+                x = best[0];
+                y = best[1];
+                cells.push(best);
+            }
+            return cells;
         },
 
         // a darker border is shown between two neighbours of different directions (so in the same state),
