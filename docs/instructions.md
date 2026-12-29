@@ -12,6 +12,10 @@ Menus open when the mouse goes over them. Once you click or type in a menu, it s
 
 The status bar at the bottom shows the current chart's name, type and size.
 
+## Phones and tablets
+
+Tap a menu icon to open it, and tap outside to close it. A finger draws like the mouse without keys: it turns cells on, or off when it starts on a cell that is on. Two fingers zoom. When the chart is wider than the screen, swipe the space around it to scroll it sideways.
+
 ## Notations
 
 - Double-Face: a toggled cell is part of the pattern.

@@ -52,7 +52,6 @@ header li {
     vertical-align: top;
 }
 
-header li:hover,
 header li.open {
     background: #ccc;
     box-shadow: #333 0 -1px 2px;
@@ -74,9 +73,21 @@ header li div {
     white-space: nowrap;
 }
 
-header li:hover div,
 header li.open div {
     display: block;
+}
+
+/* menus also open on hover, where there is one (not on touch screens) */
+@media (hover: hover) {
+    header li:hover {
+        background: #ccc;
+        box-shadow: #333 0 -1px 2px;
+        color: #666;
+    }
+
+    header li:hover div {
+        display: block;
+    }
 }
 
 header li h3 {
@@ -131,11 +142,26 @@ header input[type="button"] {
     padding: 2px 5px;
 }
 
+/* a chart wider than the window scrolls sideways, keeping room on its left for the row +/x buttons */
+#chart_area {
+    box-sizing: border-box;
+    /* down to the status bar: on touch screens, swiping the space around the chart scrolls it (a finger on it draws) */
+    min-height: calc(100vh - 80px);
+    overflow-x: auto;
+    padding: 20px 25px;
+    text-align: center;
+}
+
 #chart {
     border: solid 1px #000;
-    display: block;
-    margin: 20px auto;
+    display: inline-block;
     shape-rendering: crispEdges;
+    /* one finger draws, two fingers zoom */
+    touch-action: pinch-zoom;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    vertical-align: top;
 }
 
 #chart .message {
@@ -319,6 +345,14 @@ body.file_drag::after {
     pointer-events: none;
     position: fixed;
     z-index: 2;
+}
+
+/* touch screens: phones zoom into fields whose text is smaller than this */
+@media (pointer: coarse) {
+    header input[type="text"],
+    header select {
+        font-size: 16px;
+    }
 }
 
 #status_bar {

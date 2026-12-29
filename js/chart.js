@@ -458,6 +458,65 @@ function createChart(type, settings) {
         this.redraw();
     }
 
+    // Touch: a finger draws like the mouse without keys. It turns cells on, or off when it starts on a cell that is on.
+    // A touch that closes a menu does not draw. Two fingers zoom (see touch-action in css/styles.css).
+    chart.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse') {
+            return;
+        }
+        // also prevents the mouse events that would follow
+        event.preventDefault();
+        let open = document.querySelector('header li.open');
+        if (open !== null) {
+            open.classList.remove('open');
+            return;
+        }
+        let p = chart.cellAt(event.target);
+        if (p === null) {
+            return;
+        }
+        chart.touchId = event.pointerId;
+        let on = chart.data.cells[p[0]][p[1] % chart.data.rows] === 1;
+        chart.startDrawing(p[0], p[1], {
+            button: on ? 2 : 0,
+            preventDefault: function () {
+            }
+        });
+    });
+    // the touched cell stays the event target: the cell under the finger is looked for
+    chart.addEventListener('pointermove', function (event) {
+        if (event.pointerId !== chart.touchId || chart.drawing === null) {
+            return;
+        }
+        let p = chart.cellAt(document.elementFromPoint(event.clientX, event.clientY));
+        if (p !== null && (p[0] !== chart.drawing.last[0] || p[1] !== chart.drawing.last[1])) {
+            chart.drawTo(p[0], p[1]);
+        }
+    });
+    chart.addEventListener('pointerup', function (event) {
+        if (event.pointerId === chart.touchId) {
+            chart.touchId = null;
+            chart.endDrawing();
+        }
+    });
+    // the browser took the touch over, to zoom for instance
+    chart.addEventListener('pointercancel', function (event) {
+        if (event.pointerId === chart.touchId) {
+            chart.touchId = null;
+            chart.cancelDrawing();
+        }
+    });
+
+    // [x, y] of a cell element or of an element in it, y counting the rows of the repeated copy after the chart's; null if none
+    chart.cellAt = function (element) {
+        let cell = element === null ? null : element.closest('.cell');
+        let match = cell === null ? null : /^(cell|copy)\[(\d+),(\d+)\]$/.exec(cell.id);
+        if (match === null) {
+            return null;
+        }
+        return [parseInt(match[2]), parseInt(match[3]) + (match[1] === 'copy' ? this.data.rows : 0)];
+    }
+
     // y may be a row of the repeated copy
     chart.setCellValue = function (x, y, value) {
         y = y % this.data.rows;
@@ -563,7 +622,7 @@ function createChart(type, settings) {
         return document.getElementById('cell[' + x + ',' + y + ']');
     }
 
-    document.body.appendChild(chart);
+    document.getElementById('chart_area').appendChild(chart);
     chart.data.init();
     chart.display();
     chart.markSaved();

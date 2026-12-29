@@ -6,6 +6,7 @@
 - Make menus persistent.
 - Move content wrapping vertically and horizontaly.
 - Keyboard shortcuts for moving the chart, Open, and Save.
+- Support for phones.
 
 ### Fixed
 - Menus disappear when hovering outside or over a card or column +/x.
