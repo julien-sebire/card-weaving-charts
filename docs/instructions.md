@@ -19,6 +19,6 @@ Tap a menu icon to open it, and tap outside to close it. A finger draws like the
 ## Notations
 
 - Double-Face: a toggled cell is part of the pattern.
-- Diagonal: each cell is a diagonal, `\` or `/`, alternating like a checkerboard. Toggling a cell changes both its direction and its colour (grey to blue). Use the Notation menu to swap the starting directions of all cells. A dark grey line separates each cycle of 4 rows; the Notation menu can move these lines down by 1 to 3 rows while designing. Repeat shows the chart a second time below itself; you can draw on either.
+- Diagonal: each cell is a diagonal, `\` or `/`, alternating like a checkerboard. Toggling a cell changes both its direction and its colour (grey to blue). Use the Notation menu to swap the starting directions of all cells. A dark grey line separates each cycle of 2 rows. Repeat shows the chart a second time below itself; you can draw on either.
 
 Use the View menu to switch between the Weaving and Drawing views, and to change the height of the cells.

@@ -21,7 +21,6 @@ These fields are the same for every chart type.
 |---------|--------|-------------|
 | `ratio` | number | Cell height divided by cell width, a multiple of 0.5 and at least 0.5. Default: depends on the chart type. |
 | `start` | number | Diagonal only. Direction of the top-left cell when it is `0`: `0` for `\`, `1` for `/`. Default: `0`. |
-| `cycleOffset` | number | Diagonal only. The cycle separators are moved down by this number of rows: `0` to `3`. Default: `0`. |
 | `repeat` | boolean | Diagonal only. `true`: the chart is shown a second time below itself. Default: `false`. |
 
 ## Chart types
@@ -45,7 +44,7 @@ Each cell is a diagonal stroke, either `\` or `/`. Each cell value is a number:
 - `0`: the cell has its starting direction (grey stroke).
 - `1`: the cell has the other direction (blue stroke, part of the pattern).
 
-Starting directions alternate like a checkerboard: the cell at column `col` and row `row` starts as `\` when `col + row + start` is even, and as `/` otherwise. Rows go in cycles of 4.
+Starting directions alternate like a checkerboard: the cell at column `col` and row `row` starts as `\` when `col + row + start` is even, and as `/` otherwise. Rows go in cycles of 2. Files from earlier versions may have a `cycleOffset` setting: it is ignored.
 
 ## Example
 
