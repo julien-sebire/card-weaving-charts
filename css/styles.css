@@ -136,12 +136,6 @@ header input[type="button"] {
     float: none;
 }
 
-.menu_name {
-    border: 1px solid #f66;
-    display: inline-block;
-    padding: 2px 5px;
-}
-
 /* a chart wider than the window scrolls sideways, keeping room on its left for the row +/x buttons */
 #chart_area {
     box-sizing: border-box;
@@ -162,15 +156,6 @@ header input[type="button"] {
     user-select: none;
     -webkit-user-select: none;
     vertical-align: top;
-}
-
-#chart .message {
-    background-color: #fff;
-    border: solid 1px #eee;
-    display: inline-block;
-    line-height: 40px;
-    padding: 1px;
-    white-space: nowrap;
 }
 
 /* all chart types */

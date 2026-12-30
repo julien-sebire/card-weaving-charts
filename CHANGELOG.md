@@ -7,9 +7,11 @@
 - Move content wrapping vertically and horizontaly.
 - Keyboard shortcuts for moving the chart, Open, and Save.
 - Support for phones.
+- Start with 8x8 chart.
 
 ### Fixed
 - Menus disappear when hovering outside or over a card or column +/x.
+- Resize to non number or below 1 breaks the chart display.
 
 ## [0.2.0] - 2026-12-28
 ### Added

@@ -55,7 +55,10 @@ function bresenham(x0, y0, x1, y1) {
 // number of steps ctrl-z can undo
 const UNDO_LIMIT = 100;
 
-// A new chart with an unfinished size starts at zero, like the initial chart.
+// size of a new chart when the Sizes menu holds no valid one
+const DEFAULT_SIZE = 8;
+
+// number in a field of the Sizes menu, 0 if it is not a whole number
 function readDimension(id) {
     let value = document.getElementById(id).value.trim();
     let n = Number(value);
@@ -86,8 +89,9 @@ function createChart(type, settings) {
     chart.future = [];
     chart.data = {
         cells: [],
-        cols: readDimension('cols'),
-        rows: readDimension('rows'),
+        // the size in the Sizes menu, or the default one if it is unfinished
+        cols: readDimension('cols') || DEFAULT_SIZE,
+        rows: readDimension('rows') || DEFAULT_SIZE,
 
         init: function () {
             this.cells = [];
@@ -165,38 +169,29 @@ function createChart(type, settings) {
             chartTypes[this.type].refreshSettings(this);
         }
         this.innerHTML = this.createHtml(this.data.cols, this.data.rows);
-        let message = this.querySelector('.message');
-        if (message !== null) {
-            let box = message.getBoundingClientRect();
-            message.parentNode.setAttribute('width', box.width);
-            message.parentNode.setAttribute('height', box.height);
-            this.setAttribute('width', box.width);
-            this.setAttribute('height', box.height);
-        } else {
-            this.setAttribute('width', this.data.cols * CELL_WIDTH);
-            this.setAttribute('height', this.data.rows * this.cellHeight() * (this.settings.repeat === true ? 2 : 1));
-        }
+        this.setAttribute('width', this.data.cols * CELL_WIDTH);
+        this.setAttribute('height', this.data.rows * this.cellHeight() * (this.settings.repeat === true ? 2 : 1));
+        document.getElementById('cols').value = this.data.cols;
+        document.getElementById('rows').value = this.data.rows;
         this.displayStatus();
-        if (this.getCell(0, 0) !== null) {
-            for (let c = 0; c < this.data.cols; c++) {
-                for (let r = 0; r < this.data.rows; r++) {
-                    // the rows of the repeated copy count after those of the chart, and draw on the chart's cells
-                    [[this.getCell(c, r), r], [this.getCopyCell(c, r), r + this.data.rows]].forEach(function (cellRow) {
-                        let cell = cellRow[0], y = cellRow[1];
-                        if (cell === null) {
-                            return;
-                        }
-                        cell.onmousedown = function (event) {
-                            chart.startDrawing(c, y, event);
-                        }
-                        cell.onmouseenter = function () {
-                            chart.drawTo(c, y);
-                        }
-                    });
-                }
+        for (let c = 0; c < this.data.cols; c++) {
+            for (let r = 0; r < this.data.rows; r++) {
+                // the rows of the repeated copy count after those of the chart, and draw on the chart's cells
+                [[this.getCell(c, r), r], [this.getCopyCell(c, r), r + this.data.rows]].forEach(function (cellRow) {
+                    let cell = cellRow[0], y = cellRow[1];
+                    if (cell === null) {
+                        return;
+                    }
+                    cell.onmousedown = function (event) {
+                        chart.startDrawing(c, y, event);
+                    }
+                    cell.onmouseenter = function () {
+                        chart.drawTo(c, y);
+                    }
+                });
             }
-            this.redraw();
         }
+        this.redraw();
     }
 
 
@@ -220,8 +215,6 @@ function createChart(type, settings) {
         this.data.rows = state.rows;
         this.data.cells = state.cells;
         Object.assign(this.settings, state.settings);
-        document.getElementById('cols').value = state.cols;
-        document.getElementById('rows').value = state.rows;
         this.display();
     }
 
@@ -278,9 +271,8 @@ function createChart(type, settings) {
         document.getElementById('status_name').textContent = document.getElementById('filename').value || 'No name';
         document.getElementById('status_type').textContent = chartTypes[this.type].name;
         let cols = this.data.cols, rows = this.data.rows;
-        document.getElementById('status_size').textContent = cols >= 1 && rows >= 1
-            ? cols + (cols === 1 ? ' card' : ' cards') + ' \u00d7 ' + rows + (rows === 1 ? ' row' : ' rows')
-            : 'No size';
+        document.getElementById('status_size').textContent =
+            cols + (cols === 1 ? ' card' : ' cards') + ' \u00d7 ' + rows + (rows === 1 ? ' row' : ' rows');
     }
 
     chart.cellHeight = function () {
@@ -312,12 +304,6 @@ function createChart(type, settings) {
     }
 
     chart.createHtml = function (cols, rows) {
-        if (isNaN(cols) || cols < 1) {
-            return '<foreignObject width="10000" height="1000"><div class="message">Please set the number of cards to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</div></foreignObject>';
-        }
-        if (isNaN(rows) || rows < 1) {
-            return '<foreignObject width="10000" height="1000"><div class="message">Please set the number of rows to at least 1 using the <span class="fa fa-crop menu_name"> Sizes</span> menu.</div></foreignObject>';
-        }
         let w = CELL_WIDTH, h = this.cellHeight();
         // background, then one line per border side, each drawn inside the cell, then what the chart type adds
         let cellContent = '<rect width="' + w + '" height="' + h + '"/>'
@@ -558,9 +544,6 @@ function createChart(type, settings) {
     // moves the whole drawing by one cell, what goes out on one side comes back on the other
     // dx: -1 left, 1 right; dy: -1 up, 1 down
     chart.moveContent = function (dx, dy) {
-        if (!(this.data.cols >= 1 && this.data.rows >= 1)) {
-            return;
-        }
         this.saveState();
         let cells = this.data.cells;
         if (dx > 0) {
@@ -583,25 +566,30 @@ function createChart(type, settings) {
         this.redraw();
     }
 
+    // a chart keeps at least one card and one row
     chart.addOrRemoveCol = function (x, delta) {
+        if (this.data.cols + delta < 1) {
+            return;
+        }
         this.saveState();
         if (delta > 0) {
             this.data.addCols(x, delta);
         } else {
             this.data.removeCols(x, -delta);
         }
-        document.getElementById('cols').value = this.data.cols;
         this.display();
     }
 
     chart.addOrRemoveRow = function (y, delta) {
+        if (this.data.rows + delta < 1) {
+            return;
+        }
         this.saveState();
         if (delta > 0) {
             this.data.addRows(y, delta);
         } else {
             this.data.removeRows(y, -delta);
         }
-        document.getElementById('rows').value = this.data.rows;
         this.display();
     }
 
@@ -668,8 +656,7 @@ function createChartButton() {
         let cellWidth = cell00.getBoundingClientRect().width / 2;
         let cellHeight = cell00.getBoundingClientRect().height / 2;
         // height of the rows, without their repeated copy
-        let design = document.getElementById('design');
-        let designHeight = design === null ? chart.getBoundingClientRect().height : design.getBoundingClientRect().height;
+        let designHeight = document.getElementById('design').getBoundingClientRect().height;
 
         if (x > -cellWidth / 2
             && x < chart.getBoundingClientRect().width
@@ -677,6 +664,10 @@ function createChartButton() {
             && y < 0
         ) {
             let col = Math.round(x / cellWidth);
+            if (col % 2 && chart.data.cols === 1) {
+                button.style.display = "none";
+                return;
+            }
             if (col % 2) {
                 button.innerHTML = "x";
                 button.onclick = function () {
@@ -701,6 +692,10 @@ function createChartButton() {
             && y < designHeight
         ) {
             let row = Math.round(y / cellHeight);
+            if (row % 2 && chart.data.rows === 1) {
+                button.style.display = "none";
+                return;
+            }
             if (row % 2) {
                 button.innerHTML = "x";
                 button.onclick = function () {
