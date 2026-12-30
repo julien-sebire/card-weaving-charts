@@ -55,6 +55,13 @@ function bresenham(x0, y0, x1, y1) {
 // number of steps ctrl-z can undo
 const UNDO_LIMIT = 100;
 
+// A new chart with an unfinished size starts at zero, like the initial chart.
+function readDimension(id) {
+    let value = document.getElementById(id).value.trim();
+    let n = Number(value);
+    return /^\d+$/.test(value) && Number.isSafeInteger(n) ? n : 0;
+}
+
 // settings: optional, as saved in chart files; missing ones take the chart type's defaults
 function createChart(type, settings) {
     let chart = document.createElementNS(SVG_NS, 'svg');
@@ -79,8 +86,8 @@ function createChart(type, settings) {
     chart.future = [];
     chart.data = {
         cells: [],
-        cols: parseInt(document.getElementById('cols').value),
-        rows: parseInt(document.getElementById('rows').value),
+        cols: readDimension('cols'),
+        rows: readDimension('rows'),
 
         init: function () {
             this.cells = [];
@@ -360,8 +367,12 @@ function createChart(type, settings) {
     }
 
     chart.resize = function () {
-        let cols = parseInt(document.getElementById('cols').value);
-        let rows = parseInt(document.getElementById('rows').value);
+        let cols = readDimension('cols');
+        let rows = readDimension('rows');
+        if (cols < 1 || rows < 1) {
+            alert("Please enter a positive whole number for both cards and rows.");
+            return;
+        }
         if (cols !== this.data.cols || rows !== this.data.rows) {
             this.saveState();
         }
