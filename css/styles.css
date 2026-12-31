@@ -105,7 +105,8 @@ header li h4 {
     padding-top: 5px;
 }
 
-header li h4:nth-child(2) {
+header li h4:nth-child(2),
+#view_choice[hidden] + h4 {
     border-top: none;
     padding-top: 0;
 }
@@ -309,6 +310,51 @@ header input[type="button"] {
 
 #chart[data-type="diagonal"]:not(.drawing) .cell.backslash {
     fill: #ddf;
+}
+
+/* Threaded-in */
+
+#chart[data-type="threaded-in"] .cell polygon {
+    shape-rendering: auto;
+    stroke: #888;
+    stroke-linejoin: round;
+    stroke-width: 0.5px;
+}
+
+#chart[data-type="threaded-in"] .threading .cell {
+    stroke: #999;
+    stroke-width: 1px;
+}
+
+#chart[data-type="threaded-in"] text {
+    dominant-baseline: central;
+    fill: #666;
+    font-family: sans-serif;
+    font-size: 10px;
+    text-anchor: middle;
+}
+
+#chart[data-type="threaded-in"] .slant {
+    cursor: pointer;
+}
+
+#chart[data-type="threaded-in"] .slant rect {
+    fill: #f4f4f4;
+    stroke: #ddd;
+}
+
+#chart[data-type="threaded-in"] .slant:hover rect {
+    fill: #ddd;
+}
+
+#chart[data-type="threaded-in"] .slant text {
+    fill: #333;
+    font-weight: bold;
+}
+
+#chart[data-type="threaded-in"] line.middle_line {
+    stroke: #f88;
+    stroke-width: 1px;
 }
 
 /* repetition (any chart type with a repeat setting) */

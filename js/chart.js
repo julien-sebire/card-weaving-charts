@@ -78,6 +78,12 @@ function createChart(type, settings) {
     }
     document.getElementById('ratio').textContent = chart.settings.ratio;
     document.getElementById('notation_settings').innerHTML = chartTypes[type].settingsMenu || '<p>No settings</p>';
+    // a chart type with views: false has only one, the Weaving view
+    let views = chartTypes[type].views !== false;
+    document.getElementById('view_choice').hidden = !views;
+    if (views && document.getElementById('view_drawing').checked) {
+        chart.classList.add('drawing');
+    }
     // the drag in progress with the mouse, null when there is none (see startDrawing)
     chart.drawing = null;
     chart.oncontextmenu = function (event) {
@@ -89,6 +95,8 @@ function createChart(type, settings) {
     chart.future = [];
     chart.data = {
         cells: [],
+        // one entry per card, for the chart types with a newCard function (see js/types.js), undefined for the others
+        cards: undefined,
         // the size in the Sizes menu, or the default one if it is unfinished
         cols: readDimension('cols') || DEFAULT_SIZE,
         rows: readDimension('rows') || DEFAULT_SIZE,
@@ -99,6 +107,12 @@ function createChart(type, settings) {
                 this.cells[c] = [];
                 for (let r = 0; r < this.rows; r++) {
                     this.cells[c][r] = 0;
+                }
+            }
+            if (chartTypes[type].newCard) {
+                this.cards = [];
+                for (let c = 0; c < this.cols; c++) {
+                    this.cards[c] = chartTypes[type].newCard();
                 }
             }
         },
@@ -134,12 +148,18 @@ function createChart(type, settings) {
                     col[r] = 0;
                 }
                 this.cells.splice(start, 0, col)
+                if (this.cards) {
+                    this.cards.splice(start, 0, chartTypes[type].newCard());
+                }
             }
             this.cols++;
         },
 
         removeCols: function (start, number) {
             this.cells.splice(start, number);
+            if (this.cards) {
+                this.cards.splice(start, number);
+            }
             this.cols--;
         },
 
@@ -164,33 +184,65 @@ function createChart(type, settings) {
         }
     };
 
+    // Grids to draw on, by the prefix of their cells' ids: the chart's cells ('cell'), and those a chart type adds.
+    // A grid:
+    //   valueFor(button): value the cells get when drawn with a mouse button, 0 (left) or 2 (right)
+    //   valueIn(state, x, y): value of cell (x, y) in a state (see currentState)
+    //   setValue(x, y, value): sets the value of cell (x, y) and shows it
+    //   touchButton(x, y): button a finger touching cell (x, y) acts as
+    //   toggle(x, y): optional, toggles cell (x, y) (alt-drag); without it, alt-drag paints
+    //   lineCells(x0, y0, x1, y1, value): optional, cells of a line; without it, a straight line of cells
+    //   pick(x, y): optional, right button: picks the value of cell (x, y) in place of drawing
+    // The rows of the repeated copy count after those of the chart (y from rows to 2 * rows - 1).
+    chart.grids = Object.assign({
+        cell: {
+            valueFor: function (button) {
+                return button === 0 ? 1 : 0;
+            },
+            valueIn: function (state, x, y) {
+                return state.cells[x][y % state.rows];
+            },
+            setValue: function (x, y, value) {
+                chart.setCellValue(x, y, value);
+            },
+            touchButton: function (x, y) {
+                return chart.data.cells[x][y % chart.data.rows] === 1 ? 2 : 0;
+            },
+            toggle: function (x, y) {
+                chart.toggleCell(x, y % chart.data.rows);
+            },
+            lineCells: function (x0, y0, x1, y1, value) {
+                return chart.lineCells(x0, y0, x1, y1, value);
+            }
+        }
+    }, chartTypes[type].grids ? chartTypes[type].grids(chart) : {});
+
     chart.display = function () {
         if (chartTypes[this.type].refreshSettings) {
             chartTypes[this.type].refreshSettings(this);
         }
         this.innerHTML = this.createHtml(this.data.cols, this.data.rows);
-        this.setAttribute('width', this.data.cols * CELL_WIDTH);
-        this.setAttribute('height', this.data.rows * this.cellHeight() * (this.settings.repeat === true ? 2 : 1));
+        let size = chartTypes[this.type].chartSize
+            ? chartTypes[this.type].chartSize(this)
+            : [this.data.cols * CELL_WIDTH, this.data.rows * this.cellHeight() * (this.settings.repeat === true ? 2 : 1)];
+        this.setAttribute('width', size[0]);
+        this.setAttribute('height', size[1]);
         document.getElementById('cols').value = this.data.cols;
         document.getElementById('rows').value = this.data.rows;
         this.displayStatus();
-        for (let c = 0; c < this.data.cols; c++) {
-            for (let r = 0; r < this.data.rows; r++) {
-                // the rows of the repeated copy count after those of the chart, and draw on the chart's cells
-                [[this.getCell(c, r), r], [this.getCopyCell(c, r), r + this.data.rows]].forEach(function (cellRow) {
-                    let cell = cellRow[0], y = cellRow[1];
-                    if (cell === null) {
-                        return;
-                    }
-                    cell.onmousedown = function (event) {
-                        chart.startDrawing(c, y, event);
-                    }
-                    cell.onmouseenter = function () {
-                        chart.drawTo(c, y);
-                    }
-                });
+        // the cells of each grid that can be drawn on
+        this.querySelectorAll('.cell').forEach(function (cell) {
+            let p = chart.cellAt(cell);
+            if (p === null) {
+                return;
             }
-        }
+            cell.onmousedown = function (event) {
+                chart.startDrawing(p[0], p[1], event, p[2]);
+            }
+            cell.onmouseenter = function () {
+                chart.drawTo(p[0], p[1], p[2]);
+            }
+        });
         this.redraw();
     }
 
@@ -206,6 +258,7 @@ function createChart(type, settings) {
             cells: this.data.cells.map(function (col) {
                 return col.slice();
             }),
+            cards: this.data.cards === undefined ? undefined : JSON.parse(JSON.stringify(this.data.cards)),
             settings: settings
         };
     }
@@ -214,6 +267,7 @@ function createChart(type, settings) {
         this.data.cols = state.cols;
         this.data.rows = state.rows;
         this.data.cells = state.cells;
+        this.data.cards = state.cards;
         Object.assign(this.settings, state.settings);
         this.display();
     }
@@ -261,9 +315,13 @@ function createChart(type, settings) {
         return JSON.stringify(chartToJson()) !== this.savedJson;
     }
 
+    // cells on, or cards changed from those of a new chart
     chart.hasDrawnCells = function () {
+        let newCard = JSON.stringify(chartTypes[this.type].newCard ? chartTypes[this.type].newCard() : undefined);
         return this.data.cells.some(function (col) {
             return col.includes(1);
+        }) || (this.data.cards || []).some(function (card) {
+            return JSON.stringify(card) !== newCard;
         });
     }
 
@@ -295,6 +353,12 @@ function createChart(type, settings) {
         this.redraw();
     }
 
+    // repeat: true to show the chart a second time (for the chart types with a repeat setting)
+    chart.changeRepeat = function (repeat) {
+        this.settings.repeat = repeat;
+        this.display();
+    }
+
     chart.changeView = function (view) {
         if (view === 'drawing') {
             this.classList.add('drawing');
@@ -304,6 +368,9 @@ function createChart(type, settings) {
     }
 
     chart.createHtml = function (cols, rows) {
+        if (chartTypes[this.type].createHtml) {
+            return chartTypes[this.type].createHtml(this, cols, rows);
+        }
         let w = CELL_WIDTH, h = this.cellHeight();
         // background, then one line per border side, each drawn inside the cell, then what the chart type adds
         let cellContent = '<rect width="' + w + '" height="' + h + '"/>'
@@ -334,7 +401,9 @@ function createChart(type, settings) {
             return s;
         };
 
-        let s = '<g id="design">' + rowsHtml('cell') + '</g>';
+        let s = '<g id="design">' + rowsHtml('cell') + '</g>'
+            // where the rows are, for the +/x buttons
+            + '<rect id="design_area" width="' + (cols * w) + '" height="' + (rows * h) + '" fill="none" pointer-events="none"/>';
         // repetition: the chart shown a second time below itself, and a line where the copy starts
         if (this.settings.repeat === true) {
             s += '<g class="repeat" transform="translate(0,' + (rows * h) + ')">' + rowsHtml('copy') + '</g>'
@@ -349,6 +418,9 @@ function createChart(type, settings) {
             for (let c = 0; c < this.data.cols; c++) {
                 this.displayCell(c, r);
             }
+        }
+        if (chartTypes[this.type].redraw) {
+            chartTypes[this.type].redraw(this);
         }
     }
 
@@ -375,17 +447,24 @@ function createChart(type, settings) {
     //   shift: line from the first cell to the current one
     // Rectangles and lines are shown on the chart as they are dragged, and kept at the mouseup.
     // Rows of the repeated copy count after those of the chart (y from rows to 2 * rows - 1).
-    chart.startDrawing = function (x, y, event) {
+    // grid: the one drawn on (see chart.grids), the chart's cells if none is given.
+    chart.startDrawing = function (x, y, event, grid) {
         if (event.button !== 0 && event.button !== 2) {
             return;
         }
+        grid = grid || this.grids.cell;
         // no text selection, nor the browser's own use of the modifier keys
         event.preventDefault();
         this.endDrawing();
+        if (event.button === 2 && grid.pick) {
+            grid.pick(x, y);
+            return;
+        }
         this.drawing = {
-            mode: event.altKey ? 'toggle' : event.ctrlKey || event.metaKey ? 'rectangle' : event.shiftKey ? 'line' : 'paint',
+            mode: event.altKey && grid.toggle ? 'toggle' : event.ctrlKey || event.metaKey ? 'rectangle' : event.shiftKey ? 'line' : 'paint',
+            grid: grid,
             button: event.button,
-            value: event.button === 0 ? 1 : 0,
+            value: grid.valueFor(event.button),
             start: [x, y],
             last: [x, y],
             // the whole drag is undone at once, back to this state
@@ -394,38 +473,38 @@ function createChart(type, settings) {
             shown: []
         };
         if (this.drawing.mode === 'toggle') {
-            this.toggleCell(x, y % this.data.rows);
+            grid.toggle(x, y);
         } else {
-            this.drawTo(x, y);
+            this.drawTo(x, y, grid);
         }
     }
 
-    chart.drawTo = function (x, y) {
+    // grid: the one of cell (x, y); the drag goes on only over the grid it started on
+    chart.drawTo = function (x, y, grid) {
         let d = this.drawing;
-        if (d === null) {
+        if (d === null || grid !== undefined && grid !== d.grid) {
             return;
         }
-        let rows = this.data.rows;
-        let chart = this;
+        let g = d.grid;
         switch (d.mode) {
             case 'toggle':
-                this.toggleCell(x, y % rows);
+                g.toggle(x, y);
                 break;
             case 'paint':
                 // from the last cell, so a fast move leaves no gap
                 bresenham(d.last[0], d.last[1], x, y).forEach(function (p) {
-                    chart.setCellValue(p[0], p[1], d.value);
+                    g.setValue(p[0], p[1], d.value);
                 });
                 break;
             default:
                 d.shown.forEach(function (p) {
-                    chart.setCellValue(p[0], p[1], d.before.cells[p[0]][p[1] % rows]);
+                    g.setValue(p[0], p[1], g.valueIn(d.before, p[0], p[1]));
                 });
                 d.shown = d.mode === 'rectangle'
                     ? this.rectangleCells(d.start[0], d.start[1], x, y)
-                    : this.lineCells(d.start[0], d.start[1], x, y, d.value);
+                    : g.lineCells ? g.lineCells(d.start[0], d.start[1], x, y, d.value) : bresenham(d.start[0], d.start[1], x, y);
                 d.shown.forEach(function (p) {
-                    chart.setCellValue(p[0], p[1], d.value);
+                    g.setValue(p[0], p[1], d.value);
                 });
         }
         d.last = [x, y];
@@ -437,7 +516,7 @@ function createChart(type, settings) {
             return;
         }
         this.drawing = null;
-        if (JSON.stringify(this.data.cells) !== JSON.stringify(d.before.cells)) {
+        if (JSON.stringify(this.currentState()) !== JSON.stringify(d.before)) {
             this.commitState(d.before);
         }
         // a right button released off the chart would open the browser's menu
@@ -452,6 +531,7 @@ function createChart(type, settings) {
         }
         this.drawing = null;
         this.data.cells = d.before.cells;
+        this.data.cards = d.before.cards;
         this.redraw();
     }
 
@@ -468,17 +548,23 @@ function createChart(type, settings) {
             open.classList.remove('open');
             return;
         }
+        let noDefault = function () {
+        };
+        // a control of the chart, as a card's slant in Threaded-in, works with a tap as with a click
+        let control = event.target.closest('.control');
+        if (control !== null) {
+            control.onmousedown({button: 0, preventDefault: noDefault});
+            return;
+        }
         let p = chart.cellAt(event.target);
         if (p === null) {
             return;
         }
         chart.touchId = event.pointerId;
-        let on = chart.data.cells[p[0]][p[1] % chart.data.rows] === 1;
         chart.startDrawing(p[0], p[1], {
-            button: on ? 2 : 0,
-            preventDefault: function () {
-            }
-        });
+            button: p[2].touchButton(p[0], p[1]),
+            preventDefault: noDefault
+        }, p[2]);
     });
     // the touched cell stays the event target: the cell under the finger is looked for
     chart.addEventListener('pointermove', function (event) {
@@ -487,7 +573,7 @@ function createChart(type, settings) {
         }
         let p = chart.cellAt(document.elementFromPoint(event.clientX, event.clientY));
         if (p !== null && (p[0] !== chart.drawing.last[0] || p[1] !== chart.drawing.last[1])) {
-            chart.drawTo(p[0], p[1]);
+            chart.drawTo(p[0], p[1], p[2]);
         }
     });
     chart.addEventListener('pointerup', function (event) {
@@ -504,14 +590,20 @@ function createChart(type, settings) {
         }
     });
 
-    // [x, y] of a cell element or of an element in it, y counting the rows of the repeated copy after the chart's; null if none
+    // [x, y, grid] of a cell element or of an element in it, null if none or if its grid cannot be drawn on;
+    // the cells of the repeated copy are those of the chart, y counting their rows after the chart's
     chart.cellAt = function (element) {
         let cell = element === null ? null : element.closest('.cell');
-        let match = cell === null ? null : /^(cell|copy)\[(\d+),(\d+)\]$/.exec(cell.id);
+        let match = cell === null ? null : /^(\w+)\[(\d+),(\d+)\]$/.exec(cell.id);
         if (match === null) {
             return null;
         }
-        return [parseInt(match[2]), parseInt(match[3]) + (match[1] === 'copy' ? this.data.rows : 0)];
+        let copy = match[1] === 'copy';
+        let grid = this.grids[copy ? 'cell' : match[1]];
+        if (!grid) {
+            return null;
+        }
+        return [parseInt(match[2]), parseInt(match[3]) + (copy ? this.data.rows : 0), grid];
     }
 
     // y may be a row of the repeated copy
@@ -546,12 +638,15 @@ function createChart(type, settings) {
     chart.moveContent = function (dx, dy) {
         this.saveState();
         let cells = this.data.cells;
-        if (dx > 0) {
-            cells.unshift(cells.pop());
-        }
-        if (dx < 0) {
-            cells.push(cells.shift());
-        }
+        // the cards move with their cells
+        [cells, this.data.cards || []].forEach(function (list) {
+            if (dx > 0) {
+                list.unshift(list.pop());
+            }
+            if (dx < 0) {
+                list.push(list.shift());
+            }
+        });
         cells.forEach(function (col) {
             if (dy > 0) {
                 col.unshift(col.pop());
@@ -646,22 +741,27 @@ function createChartButton() {
             button.style.display = "none";
             return;
         }
-        let x0 = chart.getBoundingClientRect().left - document.body.getBoundingClientRect().left;
-        let y0 = chart.getBoundingClientRect().top - document.body.getBoundingClientRect().top;
-        let x = event.clientX - document.body.getBoundingClientRect().left - x0;
-        let y = event.clientY - document.body.getBoundingClientRect().top - y0;
+        // the cards and rows, without the repeated copy nor what else the chart type shows
+        let area = document.getElementById('design_area').getBoundingClientRect();
+        let box = chart.getBoundingClientRect();
+        let body = document.body.getBoundingClientRect();
+        // card buttons above the chart, row buttons on its left, positioned from the cards and rows
+        let x0 = area.left - body.left;
+        let y0 = area.top - body.top;
+        let x = event.clientX - area.left;
+        let y = event.clientY - area.top;
         let margin = 20;
-        let cell00 = chart.getCell(0, 0);
+        let aboveChart = event.clientY - box.top;
+        let leftOfChart = event.clientX - box.left;
 
-        let cellWidth = cell00.getBoundingClientRect().width / 2;
-        let cellHeight = cell00.getBoundingClientRect().height / 2;
-        // height of the rows, without their repeated copy
-        let designHeight = document.getElementById('design').getBoundingClientRect().height;
+        // half a cell: + on cell edges, x on cell middles
+        let cellWidth = area.width / chart.data.cols / 2;
+        let cellHeight = area.height / chart.data.rows / 2;
 
         if (x > -cellWidth / 2
-            && x < chart.getBoundingClientRect().width
-            && y > -margin
-            && y < 0
+            && x < area.width + cellWidth / 2
+            && aboveChart > -margin
+            && aboveChart < 0
         ) {
             let col = Math.round(x / cellWidth);
             if (col % 2 && chart.data.cols === 1) {
@@ -679,17 +779,13 @@ function createChartButton() {
                     chart.addOrRemoveCol(col / 2, 1);
                 };
             }
-            x = col * cellWidth - 8;
-            if (y < 0) y = 2 - margin;
-            if (x > chart.getBoundingClientRect().width) x = chart.getBoundingClientRect().width;
-            if (y > chart.getBoundingClientRect().height) y = chart.getBoundingClientRect().height;
-            button.style.left = (x + x0) + 'px';
-            button.style.top = (y + y0) + 'px';
+            button.style.left = (x0 + col * cellWidth - 8) + 'px';
+            button.style.top = (box.top - body.top + 2 - margin) + 'px';
             button.style.display = "block";
-        } else if (x > -margin
-            && x < 0
+        } else if (leftOfChart > -margin
+            && leftOfChart < 0
             && y > -cellHeight / 2
-            && y < designHeight
+            && y < area.height + cellHeight / 2
         ) {
             let row = Math.round(y / cellHeight);
             if (row % 2 && chart.data.rows === 1) {
@@ -707,12 +803,8 @@ function createChartButton() {
                     chart.addOrRemoveRow(row / 2, 1);
                 };
             }
-            if (x < 0) x = 2 - margin;
-            y = row * cellHeight - 8;
-            if (x > chart.getBoundingClientRect().width) x = chart.getBoundingClientRect().width;
-            if (y > chart.getBoundingClientRect().height) y = chart.getBoundingClientRect().height;
-            button.style.left = (x + x0) + 'px';
-            button.style.top = (y + y0) + 'px';
+            button.style.left = (box.left - body.left + 2 - margin) + 'px';
+            button.style.top = (y0 + row * cellHeight - 8) + 'px';
             button.style.display = "block";
         } else if (button.on_button === 0) {
             button.style.display = "none";

@@ -69,14 +69,16 @@
         <li id="view_menu" class="fa-eye">
             <div>
                 <h3>View</h3>
-                <p>
-                    <input type="radio" id="view_weaving" name="view" onchange="document.getElementById('chart').changeView('weaving');" checked>
-                    <label for="view_weaving">Weaving</label>
-                </p>
-                <p>
-                    <input type="radio" id="view_drawing" name="view" onchange="document.getElementById('chart').changeView('drawing');">
-                    <label for="view_drawing">Drawing</label>
-                </p>
+                <section id="view_choice">
+                    <p>
+                        <input type="radio" id="view_weaving" name="view" onchange="document.getElementById('chart').changeView('weaving');" checked>
+                        <label for="view_weaving">Weaving</label>
+                    </p>
+                    <p>
+                        <input type="radio" id="view_drawing" name="view" onchange="document.getElementById('chart').changeView('drawing');">
+                        <label for="view_drawing">Drawing</label>
+                    </p>
+                </section>
                 <h4>Cells</h4>
                 <p>
                     Ratio

@@ -1,7 +1,7 @@
-version = '0.2.0';
+version = '0.2.1';
 
 (function(){
-	displayVersion();
+	displayVersion(version);
 	displayChartTypes();
 	createChart(defaultChartType);
 	createChartButton();
@@ -11,8 +11,8 @@ version = '0.2.0';
 	initMouse();
 })();
 
-function displayVersion() {
-	document.getElementById('cwc_version').innerHTML = version;
+function displayVersion(v) {
+	document.getElementById('cwc_version').innerHTML = v;
 }
 
 function displayChartTypes() {

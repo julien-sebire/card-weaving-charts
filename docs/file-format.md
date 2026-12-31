@@ -14,6 +14,7 @@ These fields are the same for every chart type.
 | `size.cols`  | number | Number of cards (columns), at least 1. |
 | `size.rows`  | number | Number of rows, at least 1. |
 | `cells`      | array  | The cells, column by column: `cells[col][row]`. It holds `size.cols` arrays of `size.rows` values each. Column 0 is the left-most card and row 0 is the top row. What a value means depends on the chart type. |
+| `cards`      | array  | Threaded-in only: one object per card, from the left-most one. See [Threaded-in](#threaded-in). Missing cards, or missing fields of a card, take the default. |
 
 ## Settings
 
@@ -21,7 +22,7 @@ These fields are the same for every chart type.
 |---------|--------|-------------|
 | `ratio` | number | Cell height divided by cell width, a multiple of 0.5 and at least 0.5. Default: depends on the chart type. |
 | `start` | number | Diagonal only. Direction of the top-left cell when it is `0`: `0` for `\`, `1` for `/`. Default: `0`. |
-| `repeat` | boolean | Diagonal only. `true`: the chart is shown a second time below itself. Default: `false`. |
+| `repeat` | boolean | Diagonal and Threaded-in. `true`: the chart is shown a second time, below itself in Diagonal, above itself in Threaded-in. Default: `false`. |
 
 ## Chart types
 
@@ -29,6 +30,7 @@ These fields are the same for every chart type.
 |---------------|-------------|-----------------|
 | `double-face` | Double-Face | 3               |
 | `diagonal`    | Diagonal    | 2               |
+| `threaded-in` | Threaded-in | 1.5             |
 
 ### Double-Face
 
@@ -45,6 +47,17 @@ Each cell is a diagonal stroke, either `\` or `/`. Each cell value is a number:
 - `1`: the cell has the other direction (blue stroke, part of the pattern).
 
 Starting directions alternate like a checkerboard: the cell at column `col` and row `row` starts as `\` when `col + row + start` is even, and as `/` otherwise. Rows go in cycles of 2. Files from earlier versions may have a `cycleOffset` setting: it is ignored.
+
+### Threaded-in
+
+The cells are not drawn on yet: each cell value is `0`. Their colours come from the threading of the cards, in `cards`. Each card is an object:
+
+| Field   | Type   | Description |
+|---------|--------|-------------|
+| `slant` | string | `"S"` (cells slanted as `\`) or `"Z"` (cells slanted as `/`). Default: `"S"`. |
+| `holes` | array  | Colours of holes 1 to 4, as CSS hex colours (`"#rrggbb"`). Default: `"#ffffff"` for each. |
+
+The row just above the threading chart (the last row, `size.rows - 1`) has the colour of hole 1, the row above it hole 2, and so on, back to hole 1 after hole 4.
 
 ## Example
 

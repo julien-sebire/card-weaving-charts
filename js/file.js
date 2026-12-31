@@ -84,7 +84,7 @@ function initFileDrop() {
 function chartToJson() {
     let chart = document.getElementById('chart');
     let data = chart.data;
-    return {
+    let json = {
         "version": FORMAT_VERSION,
         "notation": chart.type,
         "settings": chart.settings,
@@ -93,7 +93,11 @@ function chartToJson() {
             "rows": data.rows
         },
         "cells": data.cells
+    };
+    if (data.cards !== undefined) {
+        json.cards = data.cards;
     }
+    return json;
 }
 
 function jsonToChart(contents, filename) {
@@ -112,7 +116,14 @@ function jsonToChart(contents, filename) {
     document.getElementById('cols').value = values.size.cols;
     document.getElementById('rows').value = values.size.rows;
     newChart(filename, type, values.settings);
-    document.getElementById('chart').data.cells = values.cells;
-    document.getElementById('chart').redraw();
-    document.getElementById('chart').markSaved();
+    let chart = document.getElementById('chart');
+    chart.data.cells = values.cells;
+    // cards as in the file, what they miss as in a new chart
+    if (chart.data.cards !== undefined && Array.isArray(values.cards)) {
+        chart.data.cards = chart.data.cards.map(function (card, c) {
+            return Object.assign(card, values.cards[c]);
+        });
+    }
+    chart.display();
+    chart.markSaved();
 }

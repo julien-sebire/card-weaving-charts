@@ -9,6 +9,13 @@ const DIAGONAL_PADDING = 3;
 // Diagonal: number of rows in a cycle; a separator is shown after each cycle
 const DIAGONAL_CYCLE_ROWS = 2;
 
+// Threaded-in: number of holes of a card, the rows of the threading chart
+const THREADED_IN_HOLES = 4;
+// Threaded-in: gap between the cells and the threading chart, in pixels
+const THREADED_IN_GAP = 6;
+// Threaded-in: width of the hole numbers on the right of the threading chart, in pixels
+const THREADED_IN_LABEL_WIDTH = 14;
+
 // Chart types, by the id saved as "notation" in chart files (see docs/file-format.md).
 // name: shown to the user.
 // defaultSettings: settings of a new chart, and of a loaded chart for the settings its file doesn't have.
@@ -22,6 +29,13 @@ const DIAGONAL_CYCLE_ROWS = 2;
 // contentSettings: optional, settings that undo and redo restore with the cells.
 // moveContent(chart, dx, dy): optional, called after the content is moved by one cell.
 // A chart whose settings.repeat is true is shown a second time below itself (see chart.createHtml).
+// views: optional, false for a chart type shown only in the Weaving view.
+// newCard(): optional, data of a new card, kept for each card in chart.data.cards (saved as "cards").
+// grids(chart): optional, grids to draw on that the chart type adds, by the prefix of their cells' ids,
+//     or null for 'cell' when the chart's cells cannot be drawn on (see chart.grids).
+// createHtml(chart, cols, rows), chartSize(chart): optional, the chart's SVG and its [width, height], in place of
+//     the common grid of cells; the SVG has a rect#design_area where the cards and rows are, for the +/x buttons.
+// redraw(chart): optional, called after the cells are displayed again, for what else the chart type shows.
 const chartTypes = {
     'double-face': {
         name: 'Double-Face',
@@ -102,7 +116,7 @@ const chartTypes = {
 
         settingsMenu: '<p><input type="button" value="Swap starting diagonals"'
             + ' onclick="let chart = document.getElementById(\'chart\'); chart.saveState(); chart.changeSetting(\'start\', 1 - chart.settings.start);"></p>'
-            + '<p><input type="checkbox" id="repeat" onchange="chartTypes[\'diagonal\'].changeRepeat(this.checked);">'
+            + '<p><input type="checkbox" id="repeat" onchange="document.getElementById(\'chart\').changeRepeat(this.checked);">'
             + ' <label for="repeat">Repeat</label></p>',
 
         // settings that are part of the drawing: undo and redo restore them with the cells
@@ -120,12 +134,6 @@ const chartTypes = {
             delete settings.cycleOffset;
             settings.repeat = settings.repeat === true;
             document.getElementById('repeat').checked = settings.repeat;
-        },
-
-        changeRepeat: function (repeat) {
-            let chart = document.getElementById('chart');
-            chart.settings.repeat = repeat;
-            chart.display();
         },
 
         // both diagonals are drawn, the CSS shows the one matching the cell's direction
@@ -210,6 +218,188 @@ const chartTypes = {
             if (y < data.rows - 1) {
                 cell.classList.toggle('border_bottom', this.isBackslash(chart, x, y + 1) !== backslash);
             }
+        }
+    },
+
+    'threaded-in': {
+        name: 'Threaded-in',
+        views: false,
+        defaultSettings: {
+            ratio: 1.5,
+            // true: the chart is shown a second time above itself
+            repeat: false
+        },
+
+        // colour the threading chart is painted with, from chart to chart
+        paintColour: '#1a3fa8',
+
+        settingsMenu: '<p><label for="paint_colour">Colour</label>'
+            + ' <input type="color" id="paint_colour" title="Colour of the threading chart cells: left click paints it, right click picks it from a cell"'
+            + ' oninput="chartTypes[\'threaded-in\'].paintColour = this.value;"></p>'
+            + '<p><input type="checkbox" id="repeat" onchange="document.getElementById(\'chart\').changeRepeat(this.checked);">'
+            + ' <label for="repeat">Repeat</label></p>',
+
+        refreshSettings: function (chart) {
+            chart.settings.repeat = chart.settings.repeat === true;
+            document.getElementById('repeat').checked = chart.settings.repeat;
+            document.getElementById('paint_colour').value = this.paintColour;
+        },
+
+        // slant: 'S' (\) or 'Z' (/); holes: colours of holes 1 to 4
+        newCard: function () {
+            return {slant: 'S', holes: ['#ffffff', '#ffffff', '#ffffff', '#ffffff']};
+        },
+
+        // The threading chart: cell (x, y) is hole 4 - y of card x (holes are numbered bottom to top).
+        // The cells above it are not drawn on: their colours come from the threading.
+        grids: function (chart) {
+            let type = this;
+            let hole = function (y) {
+                return THREADED_IN_HOLES - 1 - y;
+            };
+            return {
+                cell: null,
+                thread: {
+                    valueFor: function (button) {
+                        return type.paintColour;
+                    },
+                    valueIn: function (state, x, y) {
+                        return state.cards[x].holes[hole(y)];
+                    },
+                    setValue: function (x, y, value) {
+                        let holes = chart.data.cards[x].holes;
+                        if (holes[hole(y)] !== value) {
+                            holes[hole(y)] = value;
+                            type.displayCard(chart, x);
+                        }
+                    },
+                    touchButton: function (x, y) {
+                        return 0;
+                    },
+                    pick: function (x, y) {
+                        type.paintColour = chart.data.cards[x].holes[hole(y)];
+                        document.getElementById('paint_colour').value = type.paintColour;
+                    }
+                }
+            };
+        },
+
+        // Each cell is a parallelogram as high as a cell (CELL_WIDTH * ratio), slanted by that height across its
+        // width: \ for an S card, / for a Z card. Cells are stacked down each card; the repeated copy is above them.
+        // Below them: the threading chart, one square cell per hole, then the slant of each card.
+        createHtml: function (chart, cols, rows) {
+            let w = CELL_WIDTH, h = chart.cellHeight();
+            let repeat = chart.settings.repeat === true;
+            let cards = chart.data.cards;
+            let shapes = {
+                S: '0,0 ' + w + ',' + h + ' ' + w + ',' + (2 * h) + ' 0,' + h,
+                Z: '0,' + h + ' ' + w + ',0 ' + w + ',' + h + ' 0,' + (2 * h)
+            };
+            // first: row of the chart at the top of these rows, counting the repeated copy's
+            let rowsHtml = function (idPrefix, first) {
+                let s = '';
+                for (let r = 0; r < rows; r++) {
+                    s += '<g class="row">';
+                    for (let c = 0; c < cols; c++) {
+                        s += '<g id="' + idPrefix + '[' + c + ',' + r + ']" class="cell"'
+                            + ' transform="translate(' + (c * w) + ',' + ((first + r) * h) + ')">'
+                            + '<polygon points="' + shapes[cards[c].slant] + '"/></g>';
+                    }
+                    s += '</g>';
+                }
+                return s;
+            };
+            let first = repeat ? rows : 0;
+            let s = '';
+            if (repeat) {
+                s += '<g class="repeat">' + rowsHtml('copy', 0) + '</g>'
+                    + '<line class="repeat_start" x1="0" y1="' + (rows * h + h / 2) + '" x2="' + (cols * w) + '" y2="' + (rows * h + h / 2) + '"/>';
+            }
+            s += '<g id="design">' + rowsHtml('cell', first) + '</g>'
+                // each row, from the middle of its cells' left side to the middle of the next row's
+                + '<rect id="design_area" y="' + (first * h + h / 2) + '" width="' + (cols * w) + '" height="' + (rows * h) + '" fill="none" pointer-events="none"/>';
+
+            let top = this.threadingTop(chart);
+            s += '<g class="threading">';
+            for (let y = 0; y < THREADED_IN_HOLES; y++) {
+                for (let c = 0; c < cols; c++) {
+                    s += '<rect id="thread[' + c + ',' + y + ']" class="cell" x="' + (c * w) + '" y="' + (top + y * w) + '" width="' + w + '" height="' + w + '"/>';
+                }
+                s += '<text class="hole_number" x="' + (cols * w + THREADED_IN_LABEL_WIDTH / 2) + '" y="' + (top + y * w + w / 2) + '">'
+                    + (THREADED_IN_HOLES - y) + '</text>';
+            }
+            let slantTop = top + THREADED_IN_HOLES * w;
+            for (let c = 0; c < cols; c++) {
+                s += '<g id="slant[' + c + ']" class="slant control" data-card="' + c + '"><title>Card ' + (c + 1) + ': click to switch between S (\\) and Z (/)</title>'
+                    + '<rect x="' + (c * w) + '" y="' + slantTop + '" width="' + w + '" height="' + w + '"/>'
+                    + '<text x="' + (c * w + w / 2) + '" y="' + (slantTop + w / 2) + '">' + cards[c].slant + '</text></g>';
+            }
+            s += '</g>';
+            // centre line, between the two middle cards
+            if (cols % 2 === 0) {
+                s += '<line class="middle_line" x1="' + (cols * w / 2) + '" y1="0" x2="' + (cols * w / 2) + '" y2="' + slantTop + '"/>';
+            }
+            return s;
+        },
+
+        // top of the threading chart: below the rows (and their copy), whose parallelograms go down by one more cell height
+        threadingTop: function (chart) {
+            let rows = chart.data.rows * (chart.settings.repeat === true ? 2 : 1);
+            return (rows + 1) * chart.cellHeight() + THREADED_IN_GAP;
+        },
+
+        chartSize: function (chart) {
+            return [chart.data.cols * CELL_WIDTH + THREADED_IN_LABEL_WIDTH,
+                this.threadingTop(chart) + (THREADED_IN_HOLES + 1) * CELL_WIDTH];
+        },
+
+        // Rows take the colours of the holes in turn, from hole 1 for the row just above the threading chart, upwards;
+        // they go on in the repeated copy above.
+        displayCell: function (chart, x, y) {
+            let rows = chart.data.rows;
+            let holes = chart.data.cards[x].holes;
+            let fromBottom = rows - 1 - y;
+            chart.getCell(x, y).style.fill = holes[fromBottom % THREADED_IN_HOLES];
+            let copy = chart.getCopyCell(x, y);
+            if (copy !== null) {
+                copy.style.fill = holes[(rows + fromBottom) % THREADED_IN_HOLES];
+            }
+        },
+
+        redraw: function (chart) {
+            let type = this;
+            chart.data.cards.forEach(function (card, x) {
+                type.displayThreading(chart, x);
+            });
+            chart.querySelectorAll('.slant').forEach(function (slant) {
+                slant.onmousedown = function (event) {
+                    if (event.button === 0) {
+                        type.switchSlant(chart, parseInt(slant.dataset.card));
+                    }
+                };
+            });
+        },
+
+        displayThreading: function (chart, x) {
+            let holes = chart.data.cards[x].holes;
+            for (let y = 0; y < THREADED_IN_HOLES; y++) {
+                document.getElementById('thread[' + x + ',' + y + ']').style.fill = holes[THREADED_IN_HOLES - 1 - y];
+            }
+        },
+
+        // the threading of card x and its cells
+        displayCard: function (chart, x) {
+            this.displayThreading(chart, x);
+            for (let y = 0; y < chart.data.rows; y++) {
+                chart.displayCell(x, y);
+            }
+        },
+
+        switchSlant: function (chart, x) {
+            chart.saveState();
+            let card = chart.data.cards[x];
+            card.slant = card.slant === 'S' ? 'Z' : 'S';
+            chart.display();
         }
     }
 };
