@@ -314,6 +314,10 @@ header input[type="button"] {
 
 /* Threaded-in */
 
+#chart[data-type="threaded-in"] {
+    border: none;
+}
+
 #chart[data-type="threaded-in"] .cell polygon {
     shape-rendering: auto;
     stroke: #888;
@@ -334,20 +338,25 @@ header input[type="button"] {
     text-anchor: middle;
 }
 
-#chart[data-type="threaded-in"] .slant {
+/* the slants of the cards and the turns of the rows, switched by a click */
+#chart[data-type="threaded-in"] .control {
     cursor: pointer;
 }
 
-#chart[data-type="threaded-in"] .slant rect {
+#chart[data-type="threaded-in"] .control rect {
     fill: #f4f4f4;
     stroke: #ddd;
 }
 
-#chart[data-type="threaded-in"] .slant:hover rect {
-    fill: #ddd;
+#chart[data-type="threaded-in"] .turn.backward rect {
+    fill: #e2e2e2;
 }
 
-#chart[data-type="threaded-in"] .slant text {
+#chart[data-type="threaded-in"] .control:hover rect {
+    fill: #ccc;
+}
+
+#chart[data-type="threaded-in"] .control text {
     fill: #333;
     font-weight: bold;
 }
@@ -355,6 +364,67 @@ header input[type="button"] {
 #chart[data-type="threaded-in"] line.middle_line {
     stroke: #f88;
     stroke-width: 1px;
+}
+
+/* the palette, floating at the top right, under the menus: one column of 14 x 14 squares */
+#palette {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    box-shadow: #999 0 1px 3px;
+    padding: 4px;
+    position: fixed;
+    right: 10px;
+    top: 60px;
+}
+
+#palette[hidden] {
+    display: none;
+}
+
+#palette .swatch {
+    border: 1px solid #999;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: block;
+    height: 14px;
+    padding: 0;
+    width: 14px;
+}
+
+/* invisible, on the left of the swatch being changed: the browser opens its colour picker there */
+#palette_picker {
+    border: 0;
+    height: 14px;
+    left: -18px;
+    opacity: 0;
+    padding: 0;
+    pointer-events: none;
+    position: absolute;
+    top: 4px;
+    width: 14px;
+}
+
+#palette_swatches {
+    display: grid;
+    gap: 3px;
+    grid-template-columns: 14px;
+}
+
+#palette .swatch.selected {
+    outline: 1px solid #333;
+    outline-offset: 1px;
+}
+
+#palette .swatch.add {
+    background: #f4f4f4;
+    color: #666;
+    font-size: 12px;
+    line-height: 12px;
+}
+
+#palette .swatch.add:hover {
+    background: #ddd;
 }
 
 /* repetition (any chart type with a repeat setting) */

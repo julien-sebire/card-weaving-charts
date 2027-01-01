@@ -3,6 +3,7 @@ version = '0.2.1';
 (function(){
 	displayVersion(version);
 	displayChartTypes();
+	palette.init();
 	createChart(defaultChartType);
 	createChartButton();
 	initMenus();

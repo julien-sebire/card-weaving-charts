@@ -58,6 +58,20 @@ const UNDO_LIMIT = 100;
 // size of a new chart when the Sizes menu holds no valid one
 const DEFAULT_SIZE = 8;
 
+// rows of turns in each direction, in turn, for a new chart
+const TURNS_BLOCK = 4;
+
+// turns of a new chart of rows rows (see chart.data.turns): from the bottom row, TURNS_BLOCK forward, then
+// TURNS_BLOCK backward, and so on
+function defaultTurns(rows) {
+    let turns = [];
+    for (let r = 0; r < rows; r++) {
+        let fromBottom = rows - 1 - r;
+        turns[r] = Math.floor(fromBottom / TURNS_BLOCK) % 2 === 0 ? 'F' : 'B';
+    }
+    return turns;
+}
+
 // number in a field of the Sizes menu, 0 if it is not a whole number
 function readDimension(id) {
     let value = document.getElementById(id).value.trim();
@@ -79,6 +93,7 @@ function createChart(type, settings) {
     document.getElementById('ratio').textContent = chart.settings.ratio;
     document.getElementById('notation_settings').innerHTML = chartTypes[type].settingsMenu || '<p>No settings</p>';
     // a chart type with views: false has only one, the Weaving view
+    document.getElementById('palette').hidden = chartTypes[type].palette !== true;
     let views = chartTypes[type].views !== false;
     document.getElementById('view_choice').hidden = !views;
     if (views && document.getElementById('view_drawing').checked) {
@@ -97,6 +112,11 @@ function createChart(type, settings) {
         cells: [],
         // one entry per card, for the chart types with a newCard function (see js/types.js), undefined for the others
         cards: undefined,
+        // colours, for the chart types with palette: true (see js/palette.js), undefined for the others
+        palette: undefined,
+        // turning direction of each row, 'F' (forward) or 'B' (backward), from the top row like the cells,
+        // for the chart types with turns: true, undefined for the others
+        turns: undefined,
         // the size in the Sizes menu, or the default one if it is unfinished
         cols: readDimension('cols') || DEFAULT_SIZE,
         rows: readDimension('rows') || DEFAULT_SIZE,
@@ -109,11 +129,17 @@ function createChart(type, settings) {
                     this.cells[c][r] = 0;
                 }
             }
+            if (chartTypes[type].palette === true) {
+                this.palette = palette.kept.slice();
+            }
             if (chartTypes[type].newCard) {
                 this.cards = [];
                 for (let c = 0; c < this.cols; c++) {
                     this.cards[c] = chartTypes[type].newCard();
                 }
+            }
+            if (chartTypes[type].turns === true) {
+                this.turns = defaultTurns(this.rows);
             }
         },
 
@@ -169,12 +195,22 @@ function createChart(type, settings) {
                     this.cells[c].splice(start, 0, 0)
                 }
             }
+            // a new row turns as the row below it (woven just before it), or as the one above at the bottom
+            if (this.turns) {
+                let turn = this.turns[start] || this.turns[start - 1] || 'F';
+                for (let r = 0; r < number; r++) {
+                    this.turns.splice(start, 0, turn);
+                }
+            }
             this.rows++;
         },
 
         removeRows: function (start, number) {
             for (let c = 0; c < this.cols; c++) {
                 this.cells[c].splice(start, number);
+            }
+            if (this.turns) {
+                this.turns.splice(start, number);
             }
             this.rows--;
         },
@@ -230,6 +266,9 @@ function createChart(type, settings) {
         document.getElementById('cols').value = this.data.cols;
         document.getElementById('rows').value = this.data.rows;
         this.displayStatus();
+        if (this.data.palette !== undefined) {
+            palette.display();
+        }
         // the cells of each grid that can be drawn on
         this.querySelectorAll('.cell').forEach(function (cell) {
             let p = chart.cellAt(cell);
@@ -259,6 +298,8 @@ function createChart(type, settings) {
                 return col.slice();
             }),
             cards: this.data.cards === undefined ? undefined : JSON.parse(JSON.stringify(this.data.cards)),
+            palette: this.data.palette === undefined ? undefined : this.data.palette.slice(),
+            turns: this.data.turns === undefined ? undefined : this.data.turns.slice(),
             settings: settings
         };
     }
@@ -268,6 +309,8 @@ function createChart(type, settings) {
         this.data.rows = state.rows;
         this.data.cells = state.cells;
         this.data.cards = state.cards;
+        this.data.palette = state.palette;
+        this.data.turns = state.turns;
         Object.assign(this.settings, state.settings);
         this.display();
     }
@@ -322,7 +365,7 @@ function createChart(type, settings) {
             return col.includes(1);
         }) || (this.data.cards || []).some(function (card) {
             return JSON.stringify(card) !== newCard;
-        });
+        }) || this.data.turns !== undefined && this.data.turns.join('') !== defaultTurns(this.data.rows).join('');
     }
 
     chart.displayStatus = function () {
@@ -647,7 +690,8 @@ function createChart(type, settings) {
                 list.push(list.shift());
             }
         });
-        cells.forEach(function (col) {
+        // the rows' turns move with their cells
+        cells.concat(this.data.turns ? [this.data.turns] : []).forEach(function (col) {
             if (dy > 0) {
                 col.unshift(col.pop());
             }
@@ -658,7 +702,12 @@ function createChart(type, settings) {
         if (chartTypes[this.type].moveContent) {
             chartTypes[this.type].moveContent(this, dx, dy);
         }
-        this.redraw();
+        // the shapes of the cells may depend on the turns
+        if (this.data.turns !== undefined) {
+            this.display();
+        } else {
+            this.redraw();
+        }
     }
 
     // a chart keeps at least one card and one row
@@ -752,7 +801,7 @@ function createChartButton() {
         let y = event.clientY - area.top;
         let margin = 20;
         let aboveChart = event.clientY - box.top;
-        let leftOfChart = event.clientX - box.left;
+        let leftOfCells = event.clientX - area.left;
 
         // half a cell: + on cell edges, x on cell middles
         let cellWidth = area.width / chart.data.cols / 2;
@@ -782,8 +831,8 @@ function createChartButton() {
             button.style.left = (x0 + col * cellWidth - 8) + 'px';
             button.style.top = (box.top - body.top + 2 - margin) + 'px';
             button.style.display = "block";
-        } else if (leftOfChart > -margin
-            && leftOfChart < 0
+        } else if (leftOfCells > -margin
+            && leftOfCells < 0
             && y > -cellHeight / 2
             && y < area.height + cellHeight / 2
         ) {
@@ -803,7 +852,7 @@ function createChartButton() {
                     chart.addOrRemoveRow(row / 2, 1);
                 };
             }
-            button.style.left = (box.left - body.left + 2 - margin) + 'px';
+            button.style.left = (x0 + 2 - margin) + 'px';
             button.style.top = (y0 + row * cellHeight - 8) + 'px';
             button.style.display = "block";
         } else if (button.on_button === 0) {

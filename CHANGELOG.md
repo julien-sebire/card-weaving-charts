@@ -8,6 +8,7 @@
 - Keyboard shortcuts for moving the chart, Open, and Save.
 - Support for phones.
 - Start with 8x8 chart.
+- Add Threaded-in notation with referenced palette. All cards move together.
 
 ### Fixed
 - Menus disappear when hovering outside or over a card or column +/x.

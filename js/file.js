@@ -97,7 +97,33 @@ function chartToJson() {
     if (data.cards !== undefined) {
         json.cards = data.cards;
     }
+    if (data.palette !== undefined) {
+        json.palette = data.palette;
+    }
+    if (data.turns !== undefined) {
+        json.turns = data.turns;
+    }
     return json;
+}
+
+// Holes hold the numbers of their colours in the palette (from 0). Earlier files have the colours themselves:
+// each one gets the number of its colour, added to the palette if it is not there. Any other value gets 0.
+function holeColoursToNumbers(data) {
+    data.cards.forEach(function (card) {
+        if (!Array.isArray(card.holes) || card.holes.length !== THREADED_IN_HOLES) {
+            card.holes = [0, 0, 0, 0];
+        }
+        card.holes = card.holes.map(function (hole) {
+            if (typeof hole === 'string' && /^#[0-9a-f]{6}$/i.test(hole)) {
+                let colour = hole.toLowerCase();
+                if (!data.palette.includes(colour)) {
+                    data.palette.push(colour);
+                }
+                return data.palette.indexOf(colour);
+            }
+            return Number.isInteger(hole) && hole >= 0 && hole < data.palette.length ? hole : 0;
+        });
+    });
 }
 
 function jsonToChart(contents, filename) {
@@ -118,11 +144,30 @@ function jsonToChart(contents, filename) {
     newChart(filename, type, values.settings);
     let chart = document.getElementById('chart');
     chart.data.cells = values.cells;
+    // the palette of the file, if it has a valid one, or that of the chart it replaces
+    if (chart.data.palette !== undefined && Array.isArray(values.palette) && values.palette.length > 0
+        && values.palette.every(function (colour) {
+            return typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour);
+        })) {
+        chart.data.palette = values.palette.map(function (colour) {
+            return colour.toLowerCase();
+        });
+    }
     // cards as in the file, what they miss as in a new chart
     if (chart.data.cards !== undefined && Array.isArray(values.cards)) {
         chart.data.cards = chart.data.cards.map(function (card, c) {
             return Object.assign(card, values.cards[c]);
         });
+    }
+    if (chart.data.cards !== undefined && chart.data.palette !== undefined) {
+        holeColoursToNumbers(chart.data);
+    }
+    // turns as in the file if it has one per row, those of a new chart otherwise
+    if (chart.data.turns !== undefined && Array.isArray(values.turns) && values.turns.length === chart.data.rows
+        && values.turns.every(function (turn) {
+            return turn === 'F' || turn === 'B';
+        })) {
+        chart.data.turns = values.turns.slice();
     }
     chart.display();
     chart.markSaved();
