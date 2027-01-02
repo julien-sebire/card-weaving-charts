@@ -227,7 +227,6 @@ const chartTypes = {
 
     'threaded-in': {
         name: 'Threaded-in',
-        views: false,
         palette: true,
         turns: true,
         defaultSettings: {
@@ -297,7 +296,8 @@ const chartTypes = {
         // height across the card (CELL_WIDTH * ratio), the next one a row height lower. Between two cells of the
         // same slant, the line has that slant: the cells are parallelograms. Where the turning direction changes,
         // the line has the slant of the row above, woven next: the cell below, the last before the turn, is a
-        // triangle (one side twice as long, the other one of no length).
+        // triangle (one side twice as long, the other one of no length). In the Weaving view, a dashed line goes across
+        // the chart there, between the F and B of the two rows.
         // The repeated copy is above the cells. Below them: the threading chart, one square cell per hole, then the
         // slant of each card. On the right of the cells: the turning direction of each row.
         createHtml: function (chart, cols, rows) {
@@ -339,9 +339,16 @@ const chartTypes = {
                 s += '<g class="repeat">' + rowsHtml('copy', 0) + '</g>'
                     + '<line class="repeat_start" x1="0" y1="' + (rows * h + h / 2) + '" x2="' + (cols * w) + '" y2="' + (rows * h + h / 2) + '"/>';
             }
-            s += '<g id="design">' + rowsHtml('cell', first) + '</g>'
-                // each row, from the middle of its cells' left side to the middle of the next row's
-                + '<rect id="design_area" y="' + (first * h + h / 2) + '" width="' + (cols * w) + '" height="' + (rows * h) + '" fill="none" pointer-events="none"/>';
+            s += '<g id="design">' + rowsHtml('cell', first) + '</g>';
+            // where the turning direction changes, between the turning directions of the two rows
+            for (let i = 1; i < count; i++) {
+                if (turns[(i - 1) % rows] !== turns[i % rows]) {
+                    let y = i * h + h / 2;
+                    s += '<line class="turn_change" x1="0" y1="' + y + '" x2="' + (cols * w) + '" y2="' + y + '"/>';
+                }
+            }
+            // each row, from the middle of its cells' left side to the middle of the next row's
+            s += '<rect id="design_area" y="' + (first * h + h / 2) + '" width="' + (cols * w) + '" height="' + (rows * h) + '" fill="none" pointer-events="none"/>';
 
             // the turning direction of each row, on the right, in front of the middle of its cells
             let turnLeft = cols * w + THREADED_IN_TURN_GAP;

@@ -325,6 +325,24 @@ header input[type="button"] {
     stroke-width: 0.5px;
 }
 
+/* Weaving view: thicker outlines */
+#chart[data-type="threaded-in"]:not(.drawing) .cell polygon {
+    stroke-width: 2px;
+}
+
+/* Weaving view: a line across the chart where the turning direction changes */
+#chart[data-type="threaded-in"] line.turn_change {
+    stroke: #666;
+    stroke-dasharray: 4 2;
+    stroke-width: 2px;
+    pointer-events: none;
+}
+
+#chart[data-type="threaded-in"].drawing line.turn_change,
+#chart[data-type="threaded-in"].drawing line.middle_line {
+    visibility: hidden;
+}
+
 #chart[data-type="threaded-in"] .threading .cell {
     stroke: #999;
     stroke-width: 1px;
