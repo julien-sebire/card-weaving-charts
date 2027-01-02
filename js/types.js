@@ -34,7 +34,8 @@ const THREADED_IN_TURN_GAP = 4;
 // views: optional, false for a chart type shown only in the Weaving view.
 // turns: optional, true for a chart type whose rows have a turning direction, kept in chart.data.turns.
 // palette: optional, true for a chart type drawn with the colours of a palette, kept in chart.data.palette (see js/palette.js).
-// newCard(): optional, data of a new card, kept for each card in chart.data.cards (saved as "cards").
+// newCard(c, cols, cards): optional, data of card c of a new chart of cols cards, kept for each card in chart.data.cards
+// (saved as "cards"); with cards, those of the chart, for a card inserted at c.
 // grids(chart): optional, grids to draw on that the chart type adds, by the prefix of their cells' ids,
 //     or null for 'cell' when the chart's cells cannot be drawn on (see chart.grids).
 // createHtml(chart, cols, rows), chartSize(chart): optional, the chart's SVG and its [width, height], in place of
@@ -244,8 +245,11 @@ const chartTypes = {
         },
 
         // slant: 'S' (\) or 'Z' (/); holes: colours of holes 1 to 4, as their indexes in the palette
-        newCard: function () {
-            return {slant: 'S', holes: [0, 0, 0, 0]};
+        // A new chart has S cards on its left half, Z cards on its right half; an inserted card is slanted as the card
+        // on its right, or on its left at the right end.
+        newCard: function (c, cols, cards) {
+            let next = cards ? cards[c] || cards[c - 1] : undefined;
+            return {slant: next ? next.slant : c < cols / 2 ? 'S' : 'Z', holes: [0, 0, 0, 0]};
         },
 
         // colour of the palette with index i (white if there is none)

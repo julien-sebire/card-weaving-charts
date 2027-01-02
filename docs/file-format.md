@@ -56,7 +56,7 @@ The cells are not drawn on yet: each cell value is `0`. Their colours come from 
 
 | Field   | Type   | Description |
 |---------|--------|-------------|
-| `slant` | string | `"S"` (cells slanted as `\`) or `"Z"` (cells slanted as `/`). Default: `"S"`. |
+| `slant` | string | `"S"` (cells slanted as `\`) or `"Z"` (cells slanted as `/`). Default: `"S"` for the cards of the left half, `"Z"` for those of the right half. |
 | `holes` | array  | Colours of holes 1 to 4, as indexes in `palette`, from 0. Default: `0` for each. Files from earlier versions may have CSS hex colours (`"#rrggbb"`) here: each one is read as the index of that colour in `palette`, which gets it added if it is not there. |
 
 Each row has the colour of a hole. From the row just above the threading chart (the last row, `size.rows - 1`) upwards, the cards turn by a quarter for each row, from position 0. A forward row shows the hole at the current position (hole 1 at position 0, hole 4 at position 3, then again hole 1 at position 4), then moves to the next position. A backward row moves to the previous position, then shows its hole. So 4 forward rows then 4 backward rows show holes 1 2 3 4 4 3 2 1.

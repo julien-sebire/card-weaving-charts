@@ -135,7 +135,7 @@ function createChart(type, settings) {
             if (chartTypes[type].newCard) {
                 this.cards = [];
                 for (let c = 0; c < this.cols; c++) {
-                    this.cards[c] = chartTypes[type].newCard();
+                    this.cards[c] = chartTypes[type].newCard(c, this.cols);
                 }
             }
             if (chartTypes[type].turns === true) {
@@ -175,7 +175,7 @@ function createChart(type, settings) {
                 }
                 this.cells.splice(start, 0, col)
                 if (this.cards) {
-                    this.cards.splice(start, 0, chartTypes[type].newCard());
+                    this.cards.splice(start, 0, chartTypes[type].newCard(start, this.cols + 1, this.cards));
                 }
             }
             this.cols++;
@@ -360,11 +360,11 @@ function createChart(type, settings) {
 
     // cells on, or cards changed from those of a new chart
     chart.hasDrawnCells = function () {
-        let newCard = JSON.stringify(chartTypes[this.type].newCard ? chartTypes[this.type].newCard() : undefined);
+        let type = chartTypes[this.type], cols = this.data.cols;
         return this.data.cells.some(function (col) {
             return col.includes(1);
-        }) || (this.data.cards || []).some(function (card) {
-            return JSON.stringify(card) !== newCard;
+        }) || (this.data.cards || []).some(function (card, c) {
+            return JSON.stringify(card) !== JSON.stringify(type.newCard(c, cols));
         }) || this.data.turns !== undefined && this.data.turns.join('') !== defaultTurns(this.data.rows).join('');
     }
 

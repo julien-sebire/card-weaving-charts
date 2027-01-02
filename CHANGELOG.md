@@ -1,4 +1,4 @@
-## [] - Unreleased
+## [0.2.1] - 2027-01-02
 ### Added
 - Add Undo/Redo.
 - Ask confirmation before opening or creating a new chart.
@@ -7,8 +7,8 @@
 - Move content wrapping vertically and horizontaly.
 - Keyboard shortcuts for moving the chart, Open, and Save.
 - Support for phones.
-- Start with 8x8 chart.
-- Add Threaded-in notation with referenced palette. All cards move together.
+- Always start with 8x8 chart.
+- Add Threaded-in notation with referenced palette. All cards rotate together. Default position is SSSSZZZZ.
 
 ### Fixed
 - Menus disappear when hovering outside or over a card or column +/x.
